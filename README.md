@@ -62,8 +62,8 @@
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/TechGpt-X/cloud-file-manager.git
-cd cloud-file-manager
+git clone https://github.com/TechGpt-X/Cloud-Drive.git
+cd Cloud-Drive
 ```
 
 ### 2. Configure Android SDK path
