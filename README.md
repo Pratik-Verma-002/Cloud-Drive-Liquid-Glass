@@ -10,76 +10,18 @@
 
 ---
 
-## Quick AI Setup Prompt (Clone, Rebrand, Sign, Build & Get SHA-1)
+## Quick AI Prompt
 
-Copy and paste the prompt below into any AI coding assistant (e.g., Antigravity, Cursor, Claude Code, Copilot). It will pull the source code, ask you for your custom app name, package name, and signing preference, build the APK, verify the signing SHA-1, and guide you through Google Sign-In / Drive OAuth setup.
+Copy and paste this into any AI coding assistant:
 
-````markdown
-You are a senior Android engineer. Set up, customize, sign, and build the Android app from this repository:
+````text
+Clone https://github.com/TechGpt-X/Cloud-Drive.git.
+Before making any changes, ask me for:
+1. Custom App Name (launcher + visible "CLOUD" text)
+2. Custom Package Name (applicationId, e.g. com.yourname.drive)
+3. Signing choice (debug keystore or release keystore)
 
-Source repo: https://github.com/TechGpt-X/Cloud-Drive.git
-
-### Step 1: Fetch source & inspect environment
-1. Clone `https://github.com/TechGpt-X/Cloud-Drive.git` (or use the current workspace if it is already cloned).
-2. Check that JDK 17, Android SDK (`platforms;android-36`, `build-tools;36.x`, `platform-tools`), `keytool`, and `apksigner` / `aapt2` are available. Report anything missing before building.
-3. Do NOT hardcode or commit any secrets, passwords, `local.properties`, `keystore.properties`, `*.jks`, or `*.keystore` files.
-
-### Step 2: Ask me BEFORE editing or building
-Stop and ask me for:
-1. **Custom App Name** (e.g., `MyDrive`) — and confirm whether to rename:
-   - Only the launcher label (`app_name` in `strings.xml`), OR
-   - The launcher label **plus** all user-facing `"CLOUD"` text (splash, onboarding, home, drives, settings, projects, share sheet, notifications, and `Downloads/<APP_NAME>` folders).
-2. **Custom Package Name (`applicationId`)** — must be valid Android format with at least two dot-separated lowercase segments (e.g., `com.yourname.drive`).
-3. **Signing Mode**:
-   - **Debug keystore** (default/fastest for personal testing), OR
-   - **Release keystore** (either use my existing `.jks`/`.keystore` or generate a new one locally and configure `keystore.properties` privately).
-4. **Google Sign-In / Drive OAuth setup** — confirm if you want step-by-step guidance to connect Google Drive sign-in after the build (and whether you want me to install and launch the APK on a connected phone via `adb` once built).
-
-### Step 3: Apply the custom name & package name
-Keep the internal Kotlin `namespace = "com.glarry.filemanager"` unchanged so the project compiles cleanly (`FileProvider` uses `${applicationId}.fileprovider` automatically).
-- Always update:
-  - `app/build.gradle.kts` → `applicationId`
-  - `settings.gradle.kts` → `rootProject.name`
-  - `app/src/main/res/values/strings.xml` → `app_name`
-  - `app/src/main/java/com/glarry/filemanager/data/transfer/ShareUploadService.kt` → `CANCEL` action constant (`<NEW_PACKAGE>.CANCEL_SHARED_UPLOAD`)
-- If I chose to rename all visible `"CLOUD"` brand text, also update only the app-brand `"CLOUD"` strings (do NOT touch unrelated enums in `domain/model/Enums.kt` or `domain/model/StorageItem.kt`) in:
-  - `MainActivity.kt`
-  - `core/common/FileActions.kt`
-  - `data/backup/PhoneBackupWorker.kt`
-  - `data/drive/GoogleDriveProvider.kt`
-  - `data/local/TrashOperationJournal.kt`
-  - `data/transfer/ShareUploadService.kt`
-  - `data/transfer/TransferManager.kt`
-  - `data/transfer/TransferWorker.kt`
-  - `feature/apps/AppsViewModel.kt`
-  - `feature/category/CategoryViewModel.kt`
-  - `feature/drives/DrivesScreen.kt`
-  - `feature/home/HomeScreen.kt`
-  - `feature/onboarding/OnboardingScreen.kt`
-  - `feature/projects/ProjectsScreen.kt`
-  - `feature/settings/SettingsScreen.kt`
-  - `feature/share/ShareUploadActivity.kt`
-  - `feature/splash/SplashScreen.kt`
-- Create `local.properties` pointing to the local Android SDK if missing.
-
-### Step 4: Sign, build & test the APK
-- For **Debug**: run `./gradlew assembleDebug testDebugUnitTest` (or `.\gradlew.bat` on Windows).
-- For **Release**: ensure `keystore.properties` is configured privately (never print passwords in logs or commit it), then run `./gradlew assembleRelease testDebugUnitTest`.
-- Fix any build errors without changing app behavior.
-
-### Step 5: Verify & return final output
-Use `aapt2 dump badging <apk>` and `apksigner verify --print-certs <apk>` to verify the built APK, then return a clear summary with:
-- **App Name** (actual label from the APK)
-- **Package Name (`applicationId`)** (actual package from the APK)
-- **APK Path & Size**
-- **Signing SHA-1 Fingerprint** (colon-separated uppercase format ready for Google Cloud Console)
-- **Signing SHA-256 Fingerprint**
-- **Unit Test Results**
-- **Google Drive Sign-In (OAuth 2.0) Setup Steps** using my exact new Package Name and SHA-1:
-  1. Enable **Google Drive API** in Google Cloud Console.
-  2. Configure the OAuth consent screen with scope `https://www.googleapis.com/auth/drive` (and add my email under **Test users** if in Testing mode).
-  3. Create an **Android OAuth Client ID** with my new **Package Name** and **SHA-1**.
-  4. Sign in inside the app under **Drives**.
+Then update the app name and package name (keep internal namespace com.glarry.filemanager), build the APK, and give me the built APK path, final App Name, Package Name, and SHA-1 fingerprint (verified with apksigner) for Google Drive sign-in.
 ````
 
 ---
