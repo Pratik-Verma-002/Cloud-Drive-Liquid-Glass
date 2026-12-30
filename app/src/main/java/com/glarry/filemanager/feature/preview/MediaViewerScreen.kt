@@ -40,6 +40,7 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Share
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -392,6 +393,10 @@ fun MediaViewer(
             val isDrive = current.isDrive
             AlertDialog(
                 onDismissRequest = { confirmDelete = false },
+                containerColor = Color(0xFF0C1628).copy(alpha = 0.94f),
+                titleContentColor = Color.White,
+                textContentColor = Color(0xFFCBD5E1),
+                shape = RoundedCornerShape(28.dp),
                 title = { Text(if (isDrive) "Move to Drive trash?" else "Move to Trash?") },
                 text = {
                     Text(
@@ -402,16 +407,21 @@ fun MediaViewer(
                 confirmButton = {
                     Button(
                         onClick = { confirmDelete = false; deleteCurrent() },
+                        shape = RoundedCornerShape(999.dp),
                         colors = com.glarry.filemanager.core.design.glarryDangerButtonColors()
                     ) { Text("Move to trash") }
                 },
-                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel") } }
+                dismissButton = { TextButton(onClick = { confirmDelete = false }) { Text("Cancel", color = Color(0xFF94A3B8)) } }
             )
         }
 
         if (showDetails && current != null) {
             AlertDialog(
                 onDismissRequest = { showDetails = false },
+                containerColor = Color(0xFF0C1628).copy(alpha = 0.94f),
+                titleContentColor = Color.White,
+                textContentColor = Color(0xFFCBD5E1),
+                shape = RoundedCornerShape(28.dp),
                 title = { Text("Details") },
                 text = {
                     Column(

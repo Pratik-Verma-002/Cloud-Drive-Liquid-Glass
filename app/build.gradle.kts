@@ -36,7 +36,7 @@ android {
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.cloud.filemanager"
+        applicationId = "com.pratikverma.clouddrive"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

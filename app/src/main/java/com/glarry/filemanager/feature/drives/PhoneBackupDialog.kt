@@ -67,8 +67,12 @@ fun PhoneBackupDialog(email: String, currentFolderId: String, onDismiss: () -> U
             } else error = "This folder cannot retain access. Choose another folder."
         }
     }
+    val palette = com.glarry.filemanager.core.design.LocalGlarryPalette.current
+    val dialogBg = if (palette.isDark) androidx.compose.ui.graphics.Color(0xFF0E1A30).copy(alpha = 0.94f) else androidx.compose.ui.graphics.Color(0xFFF6FAFF).copy(alpha = 0.96f)
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = dialogBg,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
         title = { Text("Back up phone storage") },
         text = {
             Column(

@@ -1,12 +1,10 @@
 package com.glarry.filemanager
 
 import android.Manifest
-import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
-import android.provider.Settings
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -21,32 +19,33 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.FolderOpen
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -54,22 +53,33 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
-import androidx.core.content.ContextCompat
 import com.glarry.filemanager.core.common.FileActions
 import com.glarry.filemanager.core.design.AccentBlue
-import com.glarry.filemanager.core.design.AccentBlueSoft
-import com.glarry.filemanager.core.design.GlarryBottomBar
 import com.glarry.filemanager.core.design.GlarryTheme
-import com.glarry.filemanager.core.design.PureWhite
+import com.glarry.filemanager.core.design.TextPrimary
 import com.glarry.filemanager.core.design.TextSecondary
+import com.glarry.filemanager.core.design.liquidglass.LiquidAmbientBackground
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassPillButton
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassPreset
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassSurface
+import com.glarry.filemanager.core.design.liquidglass.LiquidScrollController
+import com.glarry.filemanager.core.design.liquidglass.LiquidWaterNavBar
+import com.glarry.filemanager.core.design.liquidglass.LocalLiquidBackdrop
+import com.glarry.filemanager.core.design.liquidglass.LocalLiquidBottomInset
+import com.glarry.filemanager.core.design.liquidglass.LocalLiquidScrollController
+import com.glarry.filemanager.core.design.liquidglass.liquidBackdropSource
+import com.glarry.filemanager.core.design.liquidglass.liquidGlassCard
+import com.glarry.filemanager.core.design.liquidglass.rememberLiquidBackdropState
 import com.glarry.filemanager.core.navigation.NavRoute
 import com.glarry.filemanager.core.permissions.PermissionHelper
 import com.glarry.filemanager.core.preferences.AppPreferences
@@ -112,6 +122,7 @@ import java.io.File
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         setContent {
             GlarryTheme {
                 var showSplash by rememberSaveable { mutableStateOf(true) }
@@ -148,7 +159,6 @@ fun MainAppScreen() {
     var audioRequest by remember { mutableStateOf<AudioRequest?>(null) }
     var codeRequest by remember { mutableStateOf<CodeRequest?>(null) }
 
-    // Attach Android 11+ MediaStore Trash/Delete consent launcher for the lifetime of this screen.
     val mediaTrashLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
     ) { result ->
@@ -165,7 +175,6 @@ fun MainAppScreen() {
         onDispose { MediaTrashRequests.detach() }
     }
 
-    // Light ViewModels: nothing heavy happens until the screen is actually shown.
     val homeVm: HomeViewModel = viewModel()
     val galleryVm: GalleryViewModel = viewModel()
     val filesVm: FilesViewModel = viewModel()
@@ -178,20 +187,22 @@ fun MainAppScreen() {
     val onboarded by AppPreferences.onboarded.collectAsState()
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* Transfers still work if this is declined; notifications are optional. */ }
+    ) { }
 
     if (!onboarded) {
-        OnboardingScreen(
-            onGetStarted = { AppPreferences.completeOnboarding() },
-            onConnectDrive = {
-                AppPreferences.completeOnboarding()
-                currentRoute = NavRoute.Drives.route
-            }
-        )
+        Box(Modifier.fillMaxSize()) {
+            LiquidAmbientBackground()
+            OnboardingScreen(
+                onGetStarted = { AppPreferences.completeOnboarding() },
+                onConnectDrive = {
+                    AppPreferences.completeOnboarding()
+                    currentRoute = NavRoute.Drives.route
+                }
+            )
+        }
         return
     }
 
-    // ---- Storage permission gate -------------------------------------------------------------
     var hasPermission by remember { mutableStateOf(PermissionHelper.hasStoragePermission(context)) }
     var skippedPermission by rememberSaveable { mutableStateOf(false) }
     val legacyPermissionLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) {
@@ -220,7 +231,6 @@ fun MainAppScreen() {
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
         val granted = PermissionHelper.hasStoragePermission(context)
         if (granted && !hasPermission) {
-            // Permission was just granted: load everything that was empty before.
             homeVm.loadData()
             galleryVm.loadLocal()
             filesVm.loadDirectory(filesVm.uiState.value.currentDirectory)
@@ -242,8 +252,6 @@ fun MainAppScreen() {
         }
     }
 
-    // Background transfers are useful even when notifications are refused, so this is a calm,
-    // one-time ask after the user has dealt with the storage prompt.
     LaunchedEffect(onboarded, hasPermission, skippedPermission) {
         if (onboarded && (hasPermission || skippedPermission) &&
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
@@ -254,7 +262,6 @@ fun MainAppScreen() {
         }
     }
 
-    // ---- Navigation helpers ------------------------------------------------------------------
     fun openOverlay(key: String) { overlay = key; lastOverlay = key }
     fun openMedia(items: List<StorageItem>, index: Int) {
         if (items.isEmpty()) return
@@ -334,146 +341,183 @@ fun MainAppScreen() {
     }
 
     if (!hasPermission && !skippedPermission) {
-        PermissionScreen(onAllow = { requestPermission() }, onSkip = { skippedPermission = true })
+        Box(Modifier.fillMaxSize()) {
+            LiquidAmbientBackground()
+            PermissionScreen(onAllow = { requestPermission() }, onSkip = { skippedPermission = true })
+        }
         return
     }
 
     val stateHolder = rememberSaveableStateHolder()
+    val backdropState = rememberLiquidBackdropState()
+    val scrollController = remember { LiquidScrollController() }
+    val navBarBottomPadding = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val bottomContentInset = navBarBottomPadding + 92.dp
+    val showingOverlay = overlay != null || utilityOverlay != null
 
-    Scaffold(
-        containerColor = PureWhite,
-        bottomBar = {
-            GlarryBottomBar(
-                currentRoute = currentRoute,
-                onNavigate = { route -> overlay = null; currentRoute = route }
-            )
-        }
-    ) { padding ->
-        Box(Modifier.fillMaxSize().background(PureWhite).padding(padding)) {
+    LaunchedEffect(currentRoute, showingOverlay) {
+        scrollController.expand()
+    }
 
-            AnimatedContent(
-                targetState = currentRoute,
-                transitionSpec = {
-                    fadeIn(tween(120)) togetherWith fadeOut(tween(80))
-                },
-                label = "tabs",
-                modifier = Modifier.fillMaxSize()
-            ) { route ->
-                stateHolder.SaveableStateProvider(route) {
-                    when (route) {
-                        NavRoute.Home.route -> HomeScreen(
-                            viewModel = homeVm,
-                            onNavigateCategory = { cat ->
-                                when (cat) {
-                                    FileCategory.IMAGES -> openGallery(TAB_PHOTOS)
-                                    FileCategory.VIDEOS -> openGallery(TAB_VIDEOS)
-                                    FileCategory.CODE -> currentRoute = NavRoute.Projects.route
-                                    FileCategory.APK -> openOverlay(OVERLAY_APPS)
-                                    else -> openOverlay(OVERLAY_CATEGORY + cat.name)
-                                }
-                            },
-                            onNavigateFiles = {
-                                // "Browse" always starts at the top of internal storage.
-                                filesVm.loadDirectory(filesVm.quickLinks.first().second)
-                                currentRoute = NavRoute.Files.route
-                            },
-                            onNavigateDrives = { currentRoute = NavRoute.Drives.route },
-                            onNavigateProjects = { currentRoute = NavRoute.Projects.route },
-                            onNavigateDownloads = {
-                                val dl = FileActions.downloadsDir()
-                                if (dl.isDirectory) filesVm.loadDirectory(dl)
-                                currentRoute = NavRoute.Files.route
-                            },
-                            onOpenFile = { openPath(it) },
-                            onOpenImages = { items, i -> openMedia(items, i) }
-                        )
+    CompositionLocalProvider(
+        LocalLiquidBackdrop provides backdropState,
+        LocalLiquidScrollController provides scrollController,
+        LocalLiquidBottomInset provides (if (showingOverlay) navBarBottomPadding + 24.dp else bottomContentInset)
+    ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Live backdrop source: ambient aurora canvas + full-bleed scrollable screen content
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .liquidBackdropSource(backdropState)
+                    .nestedScroll(scrollController.nestedScrollConnection)
+            ) {
+                LiquidAmbientBackground()
 
-                        NavRoute.Gallery.route -> GalleryScreen(
-                            viewModel = galleryVm,
-                            request = galleryRequest,
-                            onOpenMedia = { items, i -> openMedia(items, i) },
-                            onOpenDrives = { currentRoute = NavRoute.Drives.route }
-                        )
-
-                        NavRoute.Files.route -> FilesScreen(
-                            viewModel = filesVm,
-                            onOpenFile = { openPath(it) },
-                            onOpenMedia = { items, i -> openMedia(items, i) },
-                            onOpenAudio = { tracks, initial -> audioRequest = AudioRequest(tracks, initial) },
-                            onOpenCode = { path, name -> codeRequest = CodeRequest(path, name) },
-                            onOpenTransfers = { utilityOverlay = OVERLAY_TRANSFERS },
-                            onOpenTrash = { utilityOverlay = OVERLAY_TRASH }
-                        )
-
-                        NavRoute.Drives.route -> DrivesScreen(
-                            viewModel = drivesVm,
-                            onOpenMedia = { items, i -> openMedia(items, i) },
-                            onOpenTransfers = { utilityOverlay = OVERLAY_TRANSFERS },
-                            onOpenAudio = { tracks, initial -> audioRequest = AudioRequest(tracks, initial) }
-                        )
-
-                        NavRoute.Projects.route -> {
-                            val projectsVm: ProjectsViewModel = viewModel()
-                            ProjectsScreen(
-                                viewModel = projectsVm,
-                                onOpenProjectFolder = { folder ->
-                                    filesVm.loadDirectory(folder)
+                AnimatedContent(
+                    targetState = currentRoute,
+                    transitionSpec = {
+                        fadeIn(tween(180)) togetherWith fadeOut(tween(110))
+                    },
+                    label = "tabs",
+                    modifier = Modifier.fillMaxSize()
+                ) { route ->
+                    stateHolder.SaveableStateProvider(route) {
+                        when (route) {
+                            NavRoute.Home.route -> HomeScreen(
+                                viewModel = homeVm,
+                                onNavigateCategory = { cat ->
+                                    when (cat) {
+                                        FileCategory.IMAGES -> openGallery(TAB_PHOTOS)
+                                        FileCategory.VIDEOS -> openGallery(TAB_VIDEOS)
+                                        FileCategory.CODE -> currentRoute = NavRoute.Projects.route
+                                        FileCategory.APK -> openOverlay(OVERLAY_APPS)
+                                        else -> openOverlay(OVERLAY_CATEGORY + cat.name)
+                                    }
+                                },
+                                onNavigateFiles = {
+                                    filesVm.loadDirectory(filesVm.quickLinks.first().second)
                                     currentRoute = NavRoute.Files.route
-                                }
+                                },
+                                onNavigateDrives = { currentRoute = NavRoute.Drives.route },
+                                onNavigateProjects = { currentRoute = NavRoute.Projects.route },
+                                onNavigateDownloads = {
+                                    val dl = FileActions.downloadsDir()
+                                    if (dl.isDirectory) filesVm.loadDirectory(dl)
+                                    currentRoute = NavRoute.Files.route
+                                },
+                                onOpenFile = { openPath(it) },
+                                onOpenImages = { items, i -> openMedia(items, i) }
                             )
-                        }
 
-                        NavRoute.Settings.route -> {
-                            val settingsVm: SettingsViewModel = viewModel()
-                            SettingsScreen(
-                                viewModel = settingsVm,
+                            NavRoute.Gallery.route -> GalleryScreen(
+                                viewModel = galleryVm,
+                                request = galleryRequest,
+                                onOpenMedia = { items, i -> openMedia(items, i) },
+                                onOpenDrives = { currentRoute = NavRoute.Drives.route }
+                            )
+
+                            NavRoute.Files.route -> FilesScreen(
+                                viewModel = filesVm,
+                                onOpenFile = { openPath(it) },
+                                onOpenMedia = { items, i -> openMedia(items, i) },
+                                onOpenAudio = { tracks, initial -> audioRequest = AudioRequest(tracks, initial) },
+                                onOpenCode = { path, name -> codeRequest = CodeRequest(path, name) },
                                 onOpenTransfers = { utilityOverlay = OVERLAY_TRANSFERS },
                                 onOpenTrash = { utilityOverlay = OVERLAY_TRASH }
                             )
-                        }
-                    }
-                }
-            }
 
-            // Category / Apps screens slide over the current tab.
-            AnimatedVisibility(
-                visible = overlay != null,
-                enter = slideInHorizontally(tween(300)) { it / 5 } + fadeIn(tween(220)),
-                exit = slideOutHorizontally(tween(220)) { it / 5 } + fadeOut(tween(160))
-            ) {
-                val key = overlay ?: lastOverlay
-                Box(Modifier.fillMaxSize().background(PureWhite)) {
-                    when {
-                        key == OVERLAY_APPS -> AppsScreen(viewModel = appsVm, onBack = { overlay = null })
-                        key != null && key.startsWith(OVERLAY_CATEGORY) -> {
-                            val cat = runCatching {
-                                FileCategory.valueOf(key.removePrefix(OVERLAY_CATEGORY))
-                            }.getOrNull()
-                            if (cat != null) {
-                                CategoryScreen(category = cat, viewModel = categoryVm, onBack = { overlay = null })
+                            NavRoute.Drives.route -> DrivesScreen(
+                                viewModel = drivesVm,
+                                onOpenMedia = { items, i -> openMedia(items, i) },
+                                onOpenTransfers = { utilityOverlay = OVERLAY_TRANSFERS },
+                                onOpenAudio = { tracks, initial -> audioRequest = AudioRequest(tracks, initial) }
+                            )
+
+                            NavRoute.Projects.route -> {
+                                val projectsVm: ProjectsViewModel = viewModel()
+                                ProjectsScreen(
+                                    viewModel = projectsVm,
+                                    onOpenProjectFolder = { folder ->
+                                        filesVm.loadDirectory(folder)
+                                        currentRoute = NavRoute.Files.route
+                                    }
+                                )
+                            }
+
+                            NavRoute.Settings.route -> {
+                                val settingsVm: SettingsViewModel = viewModel()
+                                SettingsScreen(
+                                    viewModel = settingsVm,
+                                    onOpenTransfers = { utilityOverlay = OVERLAY_TRANSFERS },
+                                    onOpenTrash = { utilityOverlay = OVERLAY_TRASH }
+                                )
                             }
                         }
                     }
                 }
-            }
-            // Transfer Center / Trash slide over the current tab.
-            AnimatedVisibility(
-                visible = utilityOverlay != null,
-                enter = slideInHorizontally(tween(300)) { it / 5 } + fadeIn(tween(220)),
-                exit = slideOutHorizontally(tween(220)) { it / 5 } + fadeOut(tween(160))
-            ) {
-                Box(Modifier.fillMaxSize().background(PureWhite)) {
-                    when (utilityOverlay) {
-                        OVERLAY_TRANSFERS -> TransfersScreen(
-                            viewModel = transfersVm,
-                            onBack = { utilityOverlay = null }
-                        )
-                        OVERLAY_TRASH -> TrashScreen(
-                            viewModel = trashVm,
-                            onBack = { utilityOverlay = null }
-                        )
+
+                // Category / Apps overlays glide smoothly over the aurora glass canvas
+                AnimatedVisibility(
+                    visible = overlay != null,
+                    enter = slideInHorizontally(tween(280)) { it / 4 } + fadeIn(tween(200)),
+                    exit = slideOutHorizontally(tween(220)) { it / 4 } + fadeOut(tween(150))
+                ) {
+                    val key = overlay ?: lastOverlay
+                    Box(Modifier.fillMaxSize()) {
+                        LiquidAmbientBackground()
+                        when {
+                            key == OVERLAY_APPS -> AppsScreen(viewModel = appsVm, onBack = { overlay = null })
+                            key != null && key.startsWith(OVERLAY_CATEGORY) -> {
+                                val cat = runCatching {
+                                    FileCategory.valueOf(key.removePrefix(OVERLAY_CATEGORY))
+                                }.getOrNull()
+                                if (cat != null) {
+                                    CategoryScreen(category = cat, viewModel = categoryVm, onBack = { overlay = null })
+                                }
+                            }
+                        }
                     }
                 }
+
+                // Transfer Center / Trash overlays
+                AnimatedVisibility(
+                    visible = utilityOverlay != null,
+                    enter = slideInHorizontally(tween(280)) { it / 4 } + fadeIn(tween(200)),
+                    exit = slideOutHorizontally(tween(220)) { it / 4 } + fadeOut(tween(150))
+                ) {
+                    Box(Modifier.fillMaxSize()) {
+                        LiquidAmbientBackground()
+                        when (utilityOverlay) {
+                            OVERLAY_TRANSFERS -> TransfersScreen(
+                                viewModel = transfersVm,
+                                onBack = { utilityOverlay = null }
+                            )
+                            OVERLAY_TRASH -> TrashScreen(
+                                viewModel = trashVm,
+                                onBack = { utilityOverlay = null }
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Floating water-style Liquid Glass navigation dock hovering OVER the live backdrop layer
+            AnimatedVisibility(
+                visible = !showingOverlay,
+                modifier = Modifier.align(Alignment.BottomCenter),
+                enter = fadeIn(tween(180)),
+                exit = fadeOut(tween(120))
+            ) {
+                LiquidWaterNavBar(
+                    currentRoute = currentRoute,
+                    minimized = scrollController.isMinimized,
+                    onNavigate = { route ->
+                        overlay = null
+                        scrollController.expand()
+                        currentRoute = route
+                    }
+                )
             }
         }
     }
@@ -509,27 +553,60 @@ fun MainAppScreen() {
 
 @Composable
 private fun PermissionScreen(onAllow: () -> Unit, onSkip: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().background(PureWhite).padding(32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Box(Modifier.size(96.dp).clip(CircleShape).background(AccentBlueSoft), contentAlignment = Alignment.Center) {
-            Icon(Icons.Rounded.FolderOpen, null, tint = AccentBlue, modifier = Modifier.size(48.dp))
+        LiquidGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(32.dp),
+            cornerRadius = 32.dp,
+            preset = LiquidGlassPreset.Modal,
+            useLiveBackdrop = false
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                Box(
+                    Modifier
+                        .size(88.dp)
+                        .liquidGlassCard(shape = CircleShape, accentTinted = true),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(Icons.Rounded.FolderOpen, null, tint = AccentBlue, modifier = Modifier.size(44.dp))
+                }
+                Spacer(Modifier.height(22.dp))
+                Text(
+                    "Let CLOUD see your files",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "To show and manage files on this device, CLOUD needs storage access. Local browsing stays on your device; uploads only go to the Google Drive account you select.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(26.dp))
+                LiquidGlassPillButton(
+                    text = "Allow access",
+                    onClick = onAllow,
+                    primary = true,
+                    modifier = Modifier.fillMaxWidth(),
+                    contentPadding = PaddingValues(vertical = 15.dp)
+                )
+                Spacer(Modifier.height(6.dp))
+                TextButton(onClick = onSkip) { Text("Not now", color = TextSecondary) }
+            }
         }
-        Spacer(Modifier.height(24.dp))
-        Text("Let CLOUD see your files", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "To show and manage files on this device, CLOUD needs storage access. Local browsing stays on your device; if you choose to upload or share a file, it is sent to the Google Drive account or app you select.",
-            style = MaterialTheme.typography.bodyMedium, color = TextSecondary, textAlign = TextAlign.Center
-        )
-        Spacer(Modifier.height(28.dp))
-        Button(
-            onClick = onAllow,
-            modifier = Modifier.fillMaxWidth().height(52.dp),
-            colors = com.glarry.filemanager.core.design.glarryPrimaryButtonColors()
-        ) { Text("Allow access", fontWeight = FontWeight.SemiBold) }
-        TextButton(onClick = onSkip) { Text("Not now", color = TextSecondary) }
     }
 }

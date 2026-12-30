@@ -1,19 +1,20 @@
 package com.glarry.filemanager.feature.onboarding
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,26 +22,27 @@ import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.Security
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.glarry.filemanager.core.design.AccentBlue
-import com.glarry.filemanager.core.design.AccentBlueSoft
-import com.glarry.filemanager.core.design.PureWhite
-import com.glarry.filemanager.core.design.SurfaceVariant
+import com.glarry.filemanager.core.design.AccentCyan
+import com.glarry.filemanager.core.design.ImagePurple
+import com.glarry.filemanager.core.design.TextPrimary
 import com.glarry.filemanager.core.design.TextSecondary
-import com.glarry.filemanager.core.design.glarryPrimaryButtonColors
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassBrandMark
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassPillButton
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassPreset
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassSurface
+import com.glarry.filemanager.core.design.liquidglass.liquidGlassCard
 
 @Composable
 fun OnboardingScreen(
@@ -50,106 +52,127 @@ fun OnboardingScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(PureWhite)
+            .statusBarsPadding()
+            .navigationBarsPadding()
             .verticalScroll(rememberScrollState())
-            .padding(horizontal = 28.dp, vertical = 32.dp),
+            .padding(horizontal = 24.dp, vertical = 24.dp),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        Spacer(Modifier.height(18.dp))
-        Box(
-            Modifier.size(96.dp).clip(CircleShape).background(AccentBlueSoft),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(Icons.Rounded.Cloud, null, tint = AccentBlue, modifier = Modifier.size(48.dp))
-        }
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(20.dp))
+        LiquidGlassBrandMark(size = 96.dp, cornerRadius = 28.dp)
+        Spacer(Modifier.height(22.dp))
         Text(
             "Welcome to CLOUD",
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold,
+            color = TextPrimary,
             textAlign = TextAlign.Center
         )
         Spacer(Modifier.height(8.dp))
         Text(
-            "Your files, photos and Google Drive — finally in one calm place.",
+            "Your files, gallery and Google Drive — crafted in fluid Liquid Glass.",
             style = MaterialTheme.typography.bodyMedium,
             color = TextSecondary,
             textAlign = TextAlign.Center
         )
 
-        Spacer(Modifier.height(32.dp))
+        Spacer(Modifier.height(28.dp))
 
-        FeatureRow(
+        FeatureGlassCard(
             icon = Icons.Rounded.Folder,
+            iconTint = AccentBlue,
             title = "Everything on your phone",
-            text = "Browse folders, search, rename, copy, zip and share — with a real Trash and Undo."
+            text = "Browse folders, search, rename, copy, zip and share — with a 30-day Trash and Undo."
         )
-        FeatureRow(
+        Spacer(Modifier.height(12.dp))
+        FeatureGlassCard(
             icon = Icons.Rounded.PhotoLibrary,
+            iconTint = ImagePurple,
             title = "Gallery, built in",
             text = "Photos and videos from your device and Drive, with a fast full-screen viewer."
         )
-        FeatureRow(
+        Spacer(Modifier.height(12.dp))
+        FeatureGlassCard(
             icon = Icons.Rounded.Cloud,
+            iconTint = AccentCyan,
             title = "Google Drive, two-way",
-            text = "Upload, download, create folders, move files and keep large transfers running in the background."
+            text = "Upload, download, create folders, move files and run background transfers."
         )
 
-        Spacer(Modifier.height(24.dp))
+        Spacer(Modifier.height(28.dp))
 
-        Button(
+        LiquidGlassPillButton(
+            text = "Get started",
             onClick = onGetStarted,
-            modifier = Modifier.fillMaxWidth().height(54.dp),
-            shape = RoundedCornerShape(16.dp),
-            colors = glarryPrimaryButtonColors()
-        ) {
-            Text("Get started", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-        }
-        TextButton(onClick = onConnectDrive) {
-            Text("Connect Google Drive now", color = AccentBlue)
-        }
-
-        Spacer(Modifier.height(14.dp))
-        Row(
+            primary = true,
             modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(vertical = 15.dp)
+        )
+        Spacer(Modifier.height(10.dp))
+        LiquidGlassPillButton(
+            text = "Connect Google Drive now",
+            onClick = onConnectDrive,
+            primary = false,
+            icon = Icons.Rounded.Cloud,
+            modifier = Modifier.fillMaxWidth(),
+            contentPadding = PaddingValues(vertical = 14.dp)
+        )
+
+        Spacer(Modifier.height(18.dp))
+        Row(
+            modifier = Modifier
+                .liquidGlassCard(shape = RoundedCornerShape(999.dp))
+                .padding(horizontal = 14.dp, vertical = 7.dp),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                Icons.Rounded.Security,
-                null,
-                tint = TextSecondary,
-                modifier = Modifier.size(15.dp)
-            )
+            Icon(Icons.Rounded.Security, null, tint = AccentBlue, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                "Local files never leave your phone.",
+                "Local files stay private on your phone.",
                 style = MaterialTheme.typography.labelSmall,
                 color = TextSecondary,
                 textAlign = TextAlign.Center
             )
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(16.dp))
     }
 }
 
 @Composable
-private fun FeatureRow(icon: ImageVector, title: String, text: String) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp),
-        verticalAlignment = Alignment.Top
+private fun FeatureGlassCard(
+    icon: ImageVector,
+    iconTint: Color,
+    title: String,
+    text: String
+) {
+    LiquidGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(22.dp),
+        cornerRadius = 22.dp,
+        preset = LiquidGlassPreset.Card,
+        useLiveBackdrop = false
     ) {
-        Box(
-            Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)).background(SurfaceVariant),
-            contentAlignment = Alignment.Center
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(icon, null, tint = AccentBlue, modifier = Modifier.size(22.dp))
-        }
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-            Spacer(Modifier.height(2.dp))
-            Text(text, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            Box(
+                Modifier
+                    .size(46.dp)
+                    .liquidGlassCard(shape = RoundedCornerShape(14.dp), elevated = true),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(icon, null, tint = iconTint, modifier = Modifier.size(23.dp))
+            }
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Spacer(Modifier.height(2.dp))
+                Text(text, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+            }
         }
     }
 }

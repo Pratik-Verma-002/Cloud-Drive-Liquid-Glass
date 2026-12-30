@@ -256,9 +256,12 @@ class ShareUploadActivity : ComponentActivity() {
         val totalBytes = remember(previews) { previews.sumOf { it.size } }
         val destinationLabel = remember(path) { PathFormatters.compactTrail(path.map { it.second }, maxChars = 38) }
 
-        Scaffold(
-            topBar = {
-                Surface(Modifier.fillMaxWidth().statusBarsPadding(), color = PureWhite) {
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxSize()) {
+            com.glarry.filemanager.core.design.liquidglass.LiquidAmbientBackground()
+            Scaffold(
+                containerColor = Color.Transparent,
+                topBar = {
+                    Surface(Modifier.fillMaxWidth().statusBarsPadding(), color = com.glarry.filemanager.core.design.LocalGlarryPalette.current.glassSurface) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
                         verticalAlignment = Alignment.CenterVertically
@@ -298,7 +301,7 @@ class ShareUploadActivity : ComponentActivity() {
                 if (accounts.isNotEmpty() && email != null) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        color = PureWhite,
+                        color = com.glarry.filemanager.core.design.CardBackground,
                         shadowElevation = 10.dp
                     ) {
                         Column(
@@ -321,7 +324,7 @@ class ShareUploadActivity : ComponentActivity() {
                             }
                             Button(
                                 modifier = Modifier.fillMaxWidth().height(52.dp),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = RoundedCornerShape(999.dp),
                                 colors = glarryPrimaryButtonColors(),
                                 enabled = !loading && !creatingBusy,
                                 onClick = {
@@ -356,8 +359,7 @@ class ShareUploadActivity : ComponentActivity() {
                         }
                     }
                 }
-            },
-            containerColor = OffWhite
+            }
         ) { padding ->
             Column(
                 modifier = Modifier
@@ -389,7 +391,7 @@ class ShareUploadActivity : ComponentActivity() {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
-                            color = PureWhite,
+                            color = com.glarry.filemanager.core.design.CardBackground,
                             border = BorderStroke(1.dp, BorderSubtle)
                         ) {
                             Column(
@@ -475,7 +477,7 @@ class ShareUploadActivity : ComponentActivity() {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
-                            color = PureWhite,
+                            color = com.glarry.filemanager.core.design.CardBackground,
                             border = BorderStroke(1.dp, BorderSubtle)
                         ) {
                             Column {
@@ -617,7 +619,7 @@ class ShareUploadActivity : ComponentActivity() {
                         Surface(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(18.dp),
-                            color = PureWhite,
+                            color = com.glarry.filemanager.core.design.CardBackground,
                             border = BorderStroke(1.dp, BorderSubtle)
                         ) {
                             Column {
@@ -644,10 +646,14 @@ class ShareUploadActivity : ComponentActivity() {
                 Spacer(Modifier.height(8.dp))
             }
         }
+        }
 
         if (showCreateDialog) {
+            val pal = com.glarry.filemanager.core.design.LocalGlarryPalette.current
             AlertDialog(
                 onDismissRequest = { if (!creatingBusy) showCreateDialog = false },
+                containerColor = if (pal.isDark) Color(0xFF0E1A30).copy(alpha = 0.94f) else Color(0xFFF6FAFF).copy(alpha = 0.96f),
+                shape = RoundedCornerShape(28.dp),
                 title = { Text("New folder in ${path.last().second}") },
                 text = {
                     OutlinedTextField(
@@ -716,7 +722,7 @@ private fun SharedPreviewCard(meta: SharedFileMeta, context: android.content.Con
     Surface(
         modifier = Modifier.width(126.dp),
         shape = RoundedCornerShape(16.dp),
-        color = PureWhite,
+        color = com.glarry.filemanager.core.design.CardBackground,
         border = BorderStroke(1.dp, BorderSubtle)
     ) {
         Column(Modifier.padding(8.dp)) {
@@ -779,7 +785,7 @@ private fun AccountChoiceCard(account: DriveAccount, selected: Boolean, onClick:
             .clip(RoundedCornerShape(16.dp))
             .clickable(onClick = onClick),
         shape = RoundedCornerShape(16.dp),
-        color = if (selected) AccentBlueSoft else PureWhite,
+        color = if (selected) AccentBlueSoft else com.glarry.filemanager.core.design.CardBackground,
         border = BorderStroke(if (selected) 1.5.dp else 1.dp, if (selected) AccentBlue else BorderSubtle)
     ) {
         Row(

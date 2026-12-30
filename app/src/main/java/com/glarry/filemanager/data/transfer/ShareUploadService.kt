@@ -48,7 +48,7 @@ class ShareUploadService : Service() {
         const val SESSION = "session"
         const val WIFI_ONLY = "wifiOnly"
         const val SKIP_IDENTICAL = "skipIdentical"
-        private const val CANCEL = "com.cloud.filemanager.CANCEL_SHARED_UPLOAD"
+        private const val CANCEL = "com.pratikverma.clouddrive.CANCEL_SHARED_UPLOAD"
         private const val CHANNEL = "shared_uploads"
         private const val NOTIFICATION = 7413
         private const val DONE_NOTIFICATION = 7414

@@ -53,8 +53,12 @@ fun BackupReviewDialog(job: String, onDismiss: () -> Unit) {
             message = "Could not load backup receipts"
         }
     }
+    val palette = com.glarry.filemanager.core.design.LocalGlarryPalette.current
+    val dialogBg = if (palette.isDark) androidx.compose.ui.graphics.Color(0xFF0E1A30).copy(alpha = 0.94f) else androidx.compose.ui.graphics.Color(0xFFF6FAFF).copy(alpha = 0.96f)
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
+        containerColor = dialogBg,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
         title = { Text("Review verified files") },
         text = {
             Column {
@@ -92,6 +96,8 @@ fun BackupReviewDialog(job: String, onDismiss: () -> Unit) {
     )
     if (confirm) AlertDialog(
         onDismissRequest = { confirm = false },
+        containerColor = dialogBg,
+        shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
         title = { Text("Permanently delete originals?") },
         text = { Text("Delete ${selected.size} selected files from the phone after verifying their Drive copies? This cannot be undone.") },
         confirmButton = {

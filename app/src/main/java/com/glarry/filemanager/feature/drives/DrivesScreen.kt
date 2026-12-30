@@ -154,6 +154,18 @@ import com.glarry.filemanager.core.design.glarryDangerButtonColors
 import com.glarry.filemanager.core.design.glarryFilterChipBorder
 import com.glarry.filemanager.core.design.glarryFilterChipColors
 import com.glarry.filemanager.core.design.glarryPrimaryButtonColors
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassBrandMark
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassChip
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassIconButton
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassPillButton
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassPreset
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassProgressBar
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassSearchBar
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassSurface
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassTopBar
+import com.glarry.filemanager.core.design.liquidglass.LocalLiquidBottomInset
+import com.glarry.filemanager.core.design.liquidglass.liquidGlassCard
+import com.glarry.filemanager.core.design.LocalGlarryPalette
 import com.glarry.filemanager.data.drive.DriveAuth
 import com.glarry.filemanager.data.drive.DriveSection
 import com.glarry.filemanager.domain.model.DriveAccount
@@ -275,294 +287,289 @@ fun DrivesScreen(
     }
     LaunchedEffect(nearEnd) { if (nearEnd) viewModel.loadMore() }
 
-    Scaffold(
-        topBar = {
-            Surface(Modifier.fillMaxWidth(), color = PureWhite) {
-                Column {
-                    Row(
-                        Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 12.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (state.isSelectionMode) {
-                            IconButton(onClick = { viewModel.clearSelection() }) {
-                                Icon(Icons.Rounded.Close, "Cancel selection")
-                            }
-                            Text(
-                                "${state.selectedIds.size} selected",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(onClick = { viewModel.selectAll() }) {
-                                Icon(Icons.Rounded.SelectAll, "Select all")
-                            }
-                            if (state.section != DriveSection.TRASH) {
-                                IconButton(onClick = { viewModel.downloadSelected() }) {
-                                    Icon(Icons.Rounded.Download, "Download selected")
-                                }
-                                IconButton(onClick = { confirmBulkDelete = true }) {
-                                    Icon(Icons.Rounded.Delete, "Move selected to trash")
-                                }
-                            }
-                        } else {
-                            Column(Modifier.weight(1f)) {
-                                Text("Google Drive", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                                Text(
-                                    state.activeAccount?.email ?: "Your cloud, inside CLOUD",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = TextSecondary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            if (state.activeAccount != null) {
-                                if (state.section != DriveSection.TRASH) {
-                                    Box {
-                                        IconButton(onClick = { addMenuOpen = true }) {
-                                            Icon(Icons.Rounded.Add, "Add to Drive")
-                                        }
-                                        DropdownMenu(
-                                            expanded = addMenuOpen,
-                                            onDismissRequest = { addMenuOpen = false }
-                                        ) {
-                                            DropdownMenuItem(
-                                                text = { Text("Upload file") },
-                                                leadingIcon = { Icon(Icons.Rounded.UploadFile, null) },
-                                                onClick = {
-                                                    addMenuOpen = false
-                                                    uploadLauncher.launch(arrayOf("*/*"))
-                                                }
-                                            )
-                                            DropdownMenuItem(
-                                                text = { Text("New folder") },
-                                                leadingIcon = { Icon(Icons.Rounded.CreateNewFolder, null) },
-                                                onClick = {
-                                                    addMenuOpen = false
-                                                    createFolderOpen = true
-                                                }
-                                            )
-                                          DropdownMenuItem(
-                                              text = { Text("Back up phone storage") },
-                                              leadingIcon = { Icon(Icons.Rounded.Cloud, null) },
-                                              onClick = {
-                                                  addMenuOpen = false
-                                                  phoneBackupOpen = true
-                                              }
-                                          )
-                                        }
-                                    }
-                                }
-                                IconButton(onClick = {
-                                    searchOpen = !searchOpen
-                                    if (!searchOpen) { searchText = ""; viewModel.clearSearch() }
-                                }) { Icon(if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search, "Search") }
-                                AccountMenu(
-                                    state.accounts,
-                                    state.activeAccount,
-                                    viewModel,
-                                    onAddAccount = { launchAccountPicker() },
-                                    onSignOut = { signOutFor = it },
-                                    onOpenTransfers = onOpenTransfers
-                                )
-                            }
-                        }
-                    }
-                    AnimatedVisibility(visible = searchOpen && state.activeAccount != null) {
-                        OutlinedTextField(
-                            value = searchText,
-                            onValueChange = { searchText = it },
-                            placeholder = { Text("Search your whole Drive") },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { viewModel.search(searchText) }),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AccentBlue, unfocusedBorderColor = BorderSubtle),
-                            shape = RoundedCornerShape(14.dp),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
+    val bottomInset = LocalLiquidBottomInset.current
+    val palette = LocalGlarryPalette.current
+
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            LiquidGlassTopBar(
+                title = if (state.isSelectionMode) "${state.selectedIds.size} selected" else "Google Drive",
+                subtitle = if (state.isSelectionMode) "Selection mode" else (state.activeAccount?.email ?: "Your cloud, inside CLOUD"),
+                leading = if (state.isSelectionMode) {
+                    {
+                        LiquidGlassIconButton(
+                            icon = Icons.Rounded.Close,
+                            contentDescription = "Cancel selection",
+                            onClick = { viewModel.clearSelection() },
+                            size = 36.dp
                         )
                     }
-                }
-            }
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-        containerColor = PureWhite
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).background(PureWhite)) {
-            val active = state.activeAccount
-            if (active == null) {
-                SignInHero(isSigningIn = state.isSigningIn, onSignIn = { launchAccountPicker() })
-            } else {
-                PullToRefreshBox(
-                    isRefreshing = state.isRefreshing,
-                    onRefresh = { viewModel.refresh() },
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    val isMediaGrid = state.section == DriveSection.PHOTOS ||
-                        state.section == DriveSection.VIDEOS
-                    LazyVerticalGrid(
-                        columns = GridCells.Fixed(3),
-                        state = gridState,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .onGloballyPositioned { gridBounds.value = it.boundsInWindow() },
-                        contentPadding = PaddingValues(bottom = 24.dp)
-                    ) {
-                        item(key = "account", span = { GridItemSpan(maxLineSpan) }) {
-                            AccountCard(active)
+                } else {
+                    { LiquidGlassBrandMark(size = 36.dp, cornerRadius = 10.dp) }
+                },
+                actions = {
+                    if (state.isSelectionMode) {
+                        LiquidGlassIconButton(Icons.Rounded.SelectAll, "Select all", { viewModel.selectAll() }, size = 34.dp)
+                        if (state.section != DriveSection.TRASH) {
+                            LiquidGlassIconButton(Icons.Rounded.Download, "Download selected", { viewModel.downloadSelected() }, size = 34.dp)
+                            LiquidGlassIconButton(Icons.Rounded.Delete, "Move selected to trash", { confirmBulkDelete = true }, size = 34.dp, tint = DangerRed)
                         }
-
-                        item(key = "sync", span = { GridItemSpan(maxLineSpan) }) {
-                            DriveSyncCard(state = state, onSync = { viewModel.syncNow() })
-                        }
-
-                        if (state.needsReconnect) {
-                            item(key = "reconnect", span = { GridItemSpan(maxLineSpan) }) {
-                                ReconnectBanner(
-                                    message = state.error ?: "Reconnect to keep browsing Drive.",
-                                    busy = state.isSigningIn,
-                                    onReconnect = { viewModel.signIn(active.email) }
-                                )
-                            }
-                        }
-
-                        item(key = "sections", span = { GridItemSpan(maxLineSpan) }) {
-                            LazyRow(
-                                contentPadding = PaddingValues(horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.padding(vertical = 8.dp)
-                            ) {
-                                items(DriveSection.values().toList()) { section ->
-                                    FilterChip(
-                                        selected = state.section == section && state.query.isBlank(),
-                                        onClick = { viewModel.setSection(section) },
-                                        label = { Text(section.label) },
-                                        leadingIcon = { Icon(sectionIcon(section), null, Modifier.size(18.dp)) },
-                                        colors = glarryFilterChipColors(),
-                                        border = glarryFilterChipBorder(state.section == section && state.query.isBlank())
+                    } else if (state.activeAccount != null) {
+                        if (state.section != DriveSection.TRASH) {
+                            Box {
+                                LiquidGlassIconButton(Icons.Rounded.Add, "Add to Drive", { addMenuOpen = true }, size = 36.dp, accented = true)
+                                DropdownMenu(
+                                    expanded = addMenuOpen,
+                                    onDismissRequest = { addMenuOpen = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = { Text("Upload file") },
+                                        leadingIcon = { Icon(Icons.Rounded.UploadFile, null) },
+                                        onClick = {
+                                            addMenuOpen = false
+                                            uploadLauncher.launch(arrayOf("*/*"))
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("New folder") },
+                                        leadingIcon = { Icon(Icons.Rounded.CreateNewFolder, null) },
+                                        onClick = {
+                                            addMenuOpen = false
+                                            createFolderOpen = true
+                                        }
+                                    )
+                                    DropdownMenuItem(
+                                        text = { Text("Back up phone storage") },
+                                        leadingIcon = { Icon(Icons.Rounded.Cloud, null) },
+                                        onClick = {
+                                            addMenuOpen = false
+                                            phoneBackupOpen = true
+                                        }
                                     )
                                 }
                             }
                         }
+                        LiquidGlassIconButton(
+                            icon = if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
+                            contentDescription = "Search",
+                            onClick = {
+                                searchOpen = !searchOpen
+                                if (!searchOpen) { searchText = ""; viewModel.clearSearch() }
+                            },
+                            size = 36.dp
+                        )
+                        AccountMenu(
+                            state.accounts,
+                            state.activeAccount,
+                            viewModel,
+                            onAddAccount = { launchAccountPicker() },
+                            onSignOut = { signOutFor = it },
+                            onOpenTransfers = onOpenTransfers
+                        )
+                    }
+                },
+                bottomContent = if (searchOpen && state.activeAccount != null) {
+                    {
+                        LiquidGlassSearchBar(
+                            query = searchText,
+                            onQueryChange = {
+                                searchText = it
+                                viewModel.search(it)
+                            },
+                            placeholder = "Search your whole Drive"
+                        )
+                    }
+                } else null
+            )
 
-                        if (state.section == DriveSection.TRASH && state.query.isBlank()) {
-                            item(key = "trash_info", span = { GridItemSpan(maxLineSpan) }) {
-                                TrashBanner(
-                                    showEmpty = state.files.isNotEmpty(),
-                                    onEmpty = { viewModel.emptyTrash() }
-                                )
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                val active = state.activeAccount
+                if (active == null) {
+                    SignInHero(isSigningIn = state.isSigningIn, onSignIn = { launchAccountPicker() })
+                } else {
+                    PullToRefreshBox(
+                        isRefreshing = state.isRefreshing,
+                        onRefresh = { viewModel.refresh() },
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        val isMediaGrid = state.section == DriveSection.PHOTOS ||
+                            state.section == DriveSection.VIDEOS
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(3),
+                            state = gridState,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .onGloballyPositioned { gridBounds.value = it.boundsInWindow() },
+                            contentPadding = PaddingValues(top = 4.dp, bottom = bottomInset)
+                        ) {
+                            item(key = "account", span = { GridItemSpan(maxLineSpan) }) {
+                                AccountCard(active)
                             }
-                        }
 
-                        item(key = "crumbs", span = { GridItemSpan(maxLineSpan) }) {
-                            Breadcrumbs(
-                                title = when {
-                                    state.query.isNotBlank() -> "Results for “${state.query}”"
-                                    state.section == DriveSection.MY_DRIVE -> null
-                                    else -> state.section.label
-                                },
-                                path = if (state.section == DriveSection.MY_DRIVE && state.query.isBlank()) state.folderPath else emptyList(),
-                                onJump = { viewModel.navigateTo(it) }
-                            )
-                        }
+                            item(key = "sync", span = { GridItemSpan(maxLineSpan) }) {
+                                DriveSyncCard(state = state, onSync = { viewModel.syncNow() })
+                            }
 
-                        when {
-                            state.isLoading && state.files.isEmpty() -> item(
-                                key = "skeleton",
-                                span = { GridItemSpan(maxLineSpan) }
-                            ) {
-                                Box(Modifier.fillMaxWidth().height(420.dp)) { SkeletonList(count = 7) }
+                            if (state.needsReconnect) {
+                                item(key = "reconnect", span = { GridItemSpan(maxLineSpan) }) {
+                                    ReconnectBanner(
+                                        message = state.error ?: "Reconnect to keep browsing Drive.",
+                                        busy = state.isSigningIn,
+                                        onReconnect = { viewModel.signIn(active.email) }
+                                    )
+                                }
                             }
-                            state.files.isEmpty() && !state.needsReconnect -> item(
-                                key = "empty",
-                                span = { GridItemSpan(maxLineSpan) }
-                            ) {
-                                EmptyDriveMessage(state.error, trash = state.section == DriveSection.TRASH)
-                            }
-                            isMediaGrid -> gridItems(state.files, key = { it.id }, contentType = { "media" }) { file ->
-                                val canSelect = state.section != DriveSection.TRASH
-                                DriveMediaTile(
-                                    item = file,
-                                    token = state.token,
-                                    selected = file.id in state.selectedIds,
-                                    selectionMode = state.isSelectionMode,
-                                    modifier = Modifier.dragSelectItem(
-                                        key = file.id,
-                                        state = dragSelect,
-                                        enabled = canSelect
-                                    ),
-                                    onClick = {
-                                        if (dragSelect.shouldSuppressClick(file.id)) return@DriveMediaTile
-                                        if (state.isSelectionMode) viewModel.toggleSelectItem(file.id)
-                                        else viewModel.openFile(
-                                            file,
-                                            onOpenMedia = onOpenMedia,
-                                            onOpenLocal = { FileActions.open(context, it) },
-                                            onOpenAudio = onOpenAudio
+
+                            item(key = "sections", span = { GridItemSpan(maxLineSpan) }) {
+                                LazyRow(
+                                    contentPadding = PaddingValues(horizontal = 14.dp),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    modifier = Modifier.padding(vertical = 8.dp)
+                                ) {
+                                    items(DriveSection.values().toList()) { section ->
+                                        val isSel = state.section == section && state.query.isBlank()
+                                        LiquidGlassChip(
+                                            label = section.label,
+                                            selected = isSel,
+                                            leadingIcon = sectionIcon(section),
+                                            onClick = { viewModel.setSection(section) }
                                         )
+                                    }
+                                }
+                            }
+
+                            if (state.section == DriveSection.TRASH && state.query.isBlank()) {
+                                item(key = "trash_info", span = { GridItemSpan(maxLineSpan) }) {
+                                    TrashBanner(
+                                        showEmpty = state.files.isNotEmpty(),
+                                        onEmpty = { viewModel.emptyTrash() }
+                                    )
+                                }
+                            }
+
+                            item(key = "crumbs", span = { GridItemSpan(maxLineSpan) }) {
+                                Breadcrumbs(
+                                    title = when {
+                                        state.query.isNotBlank() -> "Results for “${state.query}”"
+                                        state.section == DriveSection.MY_DRIVE -> null
+                                        else -> state.section.label
                                     },
-                                    onLongClick = if (canSelect) null else ({ actionsFor = file })
+                                    path = if (state.section == DriveSection.MY_DRIVE && state.query.isBlank()) state.folderPath else emptyList(),
+                                    onJump = { viewModel.navigateTo(it) }
                                 )
                             }
-                            else -> gridItems(
-                                items = state.files,
-                                key = { it.id },
-                                span = { GridItemSpan(maxLineSpan) },
-                                contentType = { "row" }
-                            ) { file ->
-                                val canSelect = state.section != DriveSection.TRASH
-                                DriveRow(
-                                    item = file,
-                                    token = state.token,
-                                    selected = file.id in state.selectedIds,
-                                    selectionMode = state.isSelectionMode,
-                                    modifier = Modifier.dragSelectItem(
-                                        key = file.id,
-                                        state = dragSelect,
-                                        enabled = canSelect
-                                    ),
-                                    onClick = {
-                                        if (dragSelect.shouldSuppressClick(file.id)) return@DriveRow
-                                        when {
-                                            state.isSelectionMode -> viewModel.toggleSelectItem(file.id)
-                                            state.section == DriveSection.TRASH -> actionsFor = file
-                                            else -> viewModel.openFile(
+
+                            when {
+                                state.isLoading && state.files.isEmpty() -> item(
+                                    key = "skeleton",
+                                    span = { GridItemSpan(maxLineSpan) }
+                                ) {
+                                    Box(Modifier.fillMaxWidth().height(420.dp)) { SkeletonList(count = 7) }
+                                }
+                                state.files.isEmpty() && !state.needsReconnect -> item(
+                                    key = "empty",
+                                    span = { GridItemSpan(maxLineSpan) }
+                                ) {
+                                    EmptyDriveMessage(state.error, trash = state.section == DriveSection.TRASH)
+                                }
+                                isMediaGrid -> gridItems(state.files, key = { it.id }, contentType = { "media" }) { file ->
+                                    val canSelect = state.section != DriveSection.TRASH
+                                    DriveMediaTile(
+                                        item = file,
+                                        token = state.token,
+                                        selected = file.id in state.selectedIds,
+                                        selectionMode = state.isSelectionMode,
+                                        modifier = Modifier.dragSelectItem(
+                                            key = file.id,
+                                            state = dragSelect,
+                                            enabled = canSelect
+                                        ),
+                                        onClick = {
+                                            if (dragSelect.shouldSuppressClick(file.id)) return@DriveMediaTile
+                                            if (state.isSelectionMode) viewModel.toggleSelectItem(file.id)
+                                            else viewModel.openFile(
                                                 file,
                                                 onOpenMedia = onOpenMedia,
                                                 onOpenLocal = { FileActions.open(context, it) },
                                                 onOpenAudio = onOpenAudio
                                             )
-                                        }
-                                    },
-                                    onMore = { actionsFor = file }
-                                )
+                                        },
+                                        onLongClick = if (canSelect) null else ({ actionsFor = file })
+                                    )
+                                }
+                                else -> gridItems(
+                                    items = state.files,
+                                    key = { it.id },
+                                    span = { GridItemSpan(maxLineSpan) },
+                                    contentType = { "row" }
+                                ) { file ->
+                                    val canSelect = state.section != DriveSection.TRASH
+                                    DriveRow(
+                                        item = file,
+                                        token = state.token,
+                                        selected = file.id in state.selectedIds,
+                                        selectionMode = state.isSelectionMode,
+                                        modifier = Modifier.dragSelectItem(
+                                            key = file.id,
+                                            state = dragSelect,
+                                            enabled = canSelect
+                                        ),
+                                        onClick = {
+                                            if (dragSelect.shouldSuppressClick(file.id)) return@DriveRow
+                                            when {
+                                                state.isSelectionMode -> viewModel.toggleSelectItem(file.id)
+                                                state.section == DriveSection.TRASH -> actionsFor = file
+                                                else -> viewModel.openFile(
+                                                    file,
+                                                    onOpenMedia = onOpenMedia,
+                                                    onOpenLocal = { FileActions.open(context, it) },
+                                                    onOpenAudio = onOpenAudio
+                                                )
+                                            }
+                                        },
+                                        onMore = { actionsFor = file }
+                                    )
+                                }
                             }
-                        }
 
-                        if (state.nextPageToken != null && state.files.isNotEmpty()) {
-                            item(key = "more", span = { GridItemSpan(maxLineSpan) }) {
-                                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(Modifier.size(22.dp), color = AccentBlue, strokeWidth = 2.dp)
+                            if (state.nextPageToken != null && state.files.isNotEmpty()) {
+                                item(key = "more", span = { GridItemSpan(maxLineSpan) }) {
+                                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator(Modifier.size(22.dp), color = AccentBlue, strokeWidth = 2.dp)
+                                    }
                                 }
                             }
                         }
                     }
                 }
-            }
 
-            // Floating progress pill for downloads / opening
-            AnimatedVisibility(
-                visible = state.busyLabel != null,
-                modifier = Modifier.align(Alignment.BottomCenter).padding(16.dp)
-            ) {
-                Surface(shape = RoundedCornerShape(24.dp), color = TextPrimary, shadowElevation = 6.dp) {
-                    Row(Modifier.padding(horizontal = 16.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
-                        Spacer(Modifier.width(12.dp))
-                        Text(state.busyLabel ?: "", color = Color.White, style = MaterialTheme.typography.bodyMedium)
+                // Floating Liquid Glass progress pill above the water dock
+                androidx.compose.animation.AnimatedVisibility(
+                    visible = state.busyLabel != null,
+                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset + 6.dp)
+                ) {
+                    LiquidGlassSurface(
+                        shape = RoundedCornerShape(999.dp),
+                        cornerRadius = 999.dp,
+                        preset = LiquidGlassPreset.Accent,
+                        useLiveBackdrop = false
+                    ) {
+                        Row(Modifier.padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                            CircularProgressIndicator(Modifier.size(18.dp), color = Color.White, strokeWidth = 2.dp)
+                            Spacer(Modifier.width(12.dp))
+                            Text(state.busyLabel ?: "", color = Color.White, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomInset)
+        )
     }
 
     actionsFor?.let { item ->
@@ -677,18 +684,22 @@ fun DrivesScreen(
         )
     }
 
+    val dialogBg = if (palette.isDark) Color(0xFF0E1A30).copy(alpha = 0.94f) else Color(0xFFF6FAFF).copy(alpha = 0.96f)
     signOutFor?.let { account ->
-        androidx.compose.material3.AlertDialog(
+        AlertDialog(
             onDismissRequest = { signOutFor = null },
-            title = { Text("Disconnect account?") },
-            text = { Text("${account.email} will be removed from CLOUD. Your files in Google Drive are not touched.") },
+            containerColor = dialogBg,
+            shape = RoundedCornerShape(28.dp),
+            title = { Text("Disconnect account?", fontWeight = FontWeight.Bold) },
+            text = { Text("${account.email} will be removed from CLOUD. Your files in Google Drive are not touched.", color = TextSecondary) },
             confirmButton = {
                 Button(
                     onClick = { viewModel.disconnect(account.email); signOutFor = null },
+                    shape = RoundedCornerShape(999.dp),
                     colors = glarryDangerButtonColors()
                 ) { Text("Disconnect") }
             },
-            dismissButton = { TextButton(onClick = { signOutFor = null }) { Text("Cancel") } }
+            dismissButton = { TextButton(onClick = { signOutFor = null }) { Text("Cancel", color = TextSecondary) } }
         )
     }
 }
@@ -718,11 +729,11 @@ private fun DriveSyncCard(state: DrivesUiState, onSync: () -> Unit) {
     }
     val accent = if (error != null) DangerRed else if (offline) TextSecondary else AccentBlue
 
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
-        shape = RoundedCornerShape(18.dp),
-        color = if (offline) SurfaceVariant else AccentBlueSoft,
-        border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle)
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .liquidGlassCard(shape = RoundedCornerShape(22.dp), accentTinted = !offline && error == null)
     ) {
         Column {
             Row(
@@ -730,7 +741,9 @@ private fun DriveSyncCard(state: DrivesUiState, onSync: () -> Unit) {
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(PureWhite),
+                    Modifier
+                        .size(38.dp)
+                        .liquidGlassCard(shape = CircleShape, elevated = true),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
@@ -749,7 +762,7 @@ private fun DriveSyncCard(state: DrivesUiState, onSync: () -> Unit) {
                     Text(
                         title,
                         style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
+                        fontWeight = FontWeight.Bold,
                         color = TextPrimary
                     )
                     Text(
@@ -763,21 +776,21 @@ private fun DriveSyncCard(state: DrivesUiState, onSync: () -> Unit) {
                 Spacer(Modifier.width(8.dp))
                 if (syncing) {
                     CircularProgressIndicator(
-                        Modifier.size(24.dp),
+                        Modifier.size(22.dp),
                         color = AccentBlue,
                         strokeWidth = 2.dp
                     )
                 } else {
                     TextButton(onClick = onSync) {
-                        Text(if (offline) "Retry" else "Sync now")
+                        Text(if (offline) "Retry" else "Sync now", color = AccentBlue, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
             if (syncing) {
-                LinearProgressIndicator(
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp).padding(bottom = 10.dp),
-                    color = AccentBlue,
-                    trackColor = PureWhite
+                LiquidGlassProgressBar(
+                    progress = 0.55f,
+                    height = 6.dp,
+                    modifier = Modifier.padding(horizontal = 14.dp).padding(bottom = 12.dp)
                 )
             }
         }
@@ -798,71 +811,77 @@ private fun sectionIcon(section: DriveSection): ImageVector = when (section) {
 
 @Composable
 private fun SignInHero(isSigningIn: Boolean, onSignIn: () -> Unit) {
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 24.dp),
+        contentAlignment = Alignment.Center
     ) {
-        Box(
-            Modifier.size(96.dp).clip(CircleShape).background(AccentBlueSoft).staggeredAppear(0),
-            contentAlignment = Alignment.Center
-        ) { Icon(Icons.Rounded.Cloud, null, tint = AccentBlue, modifier = Modifier.size(48.dp)) }
-
-        Spacer(Modifier.height(24.dp))
-        Text(
-            "Your whole Drive, one tap away",
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.staggeredAppear(1)
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            "Browse every folder, preview all your photos and videos, download or clean up files – without leaving CLOUD.",
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.staggeredAppear(2)
-        )
-        Spacer(Modifier.height(28.dp))
-
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .staggeredAppear(3)
-                .bounceClick(onClick = { if (!isSigningIn) onSignIn() }),
-            shape = RoundedCornerShape(28.dp),
-            color = PureWhite,
-            border = androidx.compose.foundation.BorderStroke(1.dp, BorderSubtle),
-            shadowElevation = 3.dp
+        LiquidGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(32.dp),
+            cornerRadius = 32.dp,
+            preset = LiquidGlassPreset.Card,
+            useLiveBackdrop = false
         ) {
-            Row(
-                Modifier.padding(vertical = 14.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                if (isSigningIn) {
-                    CircularProgressIndicator(Modifier.size(20.dp), color = AccentBlue, strokeWidth = 2.dp)
-                } else {
-                    Text("G", color = AccentBlue, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge)
-                }
-                Spacer(Modifier.width(12.dp))
+                LiquidGlassBrandMark(size = 86.dp, cornerRadius = 26.dp)
+                Spacer(Modifier.height(22.dp))
                 Text(
-                    if (isSigningIn) "Connecting…" else "Continue with Google",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = TextPrimary
+                    "Your whole Drive,\none tap away",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(10.dp))
+                Text(
+                    "Browse every folder, preview all your photos and videos, download or clean up files — inside CLOUD.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center
+                )
+                Spacer(Modifier.height(26.dp))
+                LiquidGlassSurface(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .bounceClick(onClick = { if (!isSigningIn) onSignIn() }, pressedScale = 0.96f),
+                    shape = RoundedCornerShape(999.dp),
+                    cornerRadius = 999.dp,
+                    preset = LiquidGlassPreset.Accent,
+                    useLiveBackdrop = false
+                ) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(vertical = 15.dp),
+                        horizontalArrangement = Arrangement.Center,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        if (isSigningIn) {
+                            CircularProgressIndicator(Modifier.size(20.dp), color = Color.White, strokeWidth = 2.dp)
+                        } else {
+                            Text("G", color = Color.White, fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.titleLarge)
+                        }
+                        Spacer(Modifier.width(12.dp))
+                        Text(
+                            if (isSigningIn) "Connecting…" else "Continue with Google",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White
+                        )
+                    }
+                }
+                Spacer(Modifier.height(14.dp))
+                Text(
+                    "Google asks for your OK once. CLOUD never sees or stores your password.",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = TextTertiary,
+                    textAlign = TextAlign.Center
                 )
             }
         }
-        Spacer(Modifier.height(14.dp))
-        Text(
-            "Google asks for your OK once. CLOUD never sees or stores your password.",
-            style = MaterialTheme.typography.labelSmall,
-            color = TextTertiary,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.staggeredAppear(4)
-        )
     }
 }
 
@@ -878,11 +897,11 @@ private fun AccountMenu(
     var menuOpen by remember { mutableStateOf(false) }
     Box {
         Row(
-            Modifier.clip(RoundedCornerShape(20.dp)).clickable { menuOpen = true }.padding(start = 4.dp, end = 4.dp),
+            Modifier.clip(RoundedCornerShape(999.dp)).clickable { menuOpen = true }.padding(start = 2.dp, end = 2.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (active != null) Avatar(active, 34)
-            Icon(Icons.Rounded.ExpandMore, null, tint = TextSecondary)
+            Icon(Icons.Rounded.ExpandMore, null, tint = TextSecondary, modifier = Modifier.size(18.dp))
         }
         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
             accounts.forEach { account ->
@@ -918,7 +937,11 @@ private fun AccountMenu(
 @Composable
 private fun Avatar(account: DriveAccount, size: Int) {
     Box(
-        Modifier.size(size.dp).clip(CircleShape).background(AccentBlue),
+        Modifier
+            .size(size.dp)
+            .clip(CircleShape)
+            .background(AccentBlue)
+            .border(1.dp, Color.White.copy(alpha = 0.65f), CircleShape),
         contentAlignment = Alignment.Center
     ) {
         Text(
@@ -929,7 +952,7 @@ private fun Avatar(account: DriveAccount, size: Int) {
         )
         if (account.photoUrl != null) {
             AsyncImage(
-                model = ImageRequest.Builder(androidx.compose.ui.platform.LocalContext.current)
+                model = ImageRequest.Builder(LocalContext.current)
                     .data(account.photoUrl)
                     .size(160)
                     .crossfade(true)
@@ -944,16 +967,22 @@ private fun Avatar(account: DriveAccount, size: Int) {
 
 @Composable
 private fun AccountCard(account: DriveAccount) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp).staggeredAppear(0)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Avatar(account, 44)
+    Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp)) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .liquidGlassCard(shape = RoundedCornerShape(22.dp))
+                .padding(14.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Avatar(account, 46)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(account.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
-                Text(account.email, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
+                Text(account.displayName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = TextPrimary)
+                Text(account.email, style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.height(10.dp))
         StorageUsageBar(
             usedBytes = account.usedStorageBytes,
             totalBytes = account.totalStorageBytes,
@@ -964,23 +993,25 @@ private fun AccountCard(account: DriveAccount) {
 
 @Composable
 private fun ReconnectBanner(message: String, busy: Boolean, onReconnect: () -> Unit) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = WarningOrangeSoft
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .liquidGlassCard(shape = RoundedCornerShape(20.dp), elevated = true)
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Reconnect needed", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                Text("Reconnect needed", fontWeight = FontWeight.Bold, color = TextPrimary, style = MaterialTheme.typography.titleSmall)
                 Text(message, style = MaterialTheme.typography.bodySmall, color = TextSecondary)
             }
             Spacer(Modifier.width(8.dp))
-            Button(
-                onClick = onReconnect,
+            LiquidGlassPillButton(
+                text = if (busy) "…" else "Reconnect",
                 enabled = !busy,
-                colors = glarryPrimaryButtonColors(),
-                shape = RoundedCornerShape(10.dp)
-            ) { Text(if (busy) "…" else "Reconnect") }
+                onClick = onReconnect,
+                primary = true,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp)
+            )
         }
     }
 }
@@ -991,7 +1022,8 @@ private fun Breadcrumbs(title: String?, path: List<Pair<String, String>>, onJump
         Text(
             title,
             style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.SemiBold,
+            fontWeight = FontWeight.Bold,
+            color = TextPrimary,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp)
@@ -1006,30 +1038,31 @@ private fun Breadcrumbs(title: String?, path: List<Pair<String, String>>, onJump
         LazyRow(
             state = listState,
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items(path.size) { index ->
                 val (_, name) = path[index]
                 val last = index == path.lastIndex
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = if (last) AccentBlueSoft else Color.Transparent,
+                    Box(
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .then(
+                                if (last) Modifier.liquidGlassCard(shape = RoundedCornerShape(999.dp), accentTinted = true)
+                                else Modifier.clip(RoundedCornerShape(999.dp))
+                            )
                             .clickable(enabled = !last) { onJump(index) }
                     ) {
                         Text(
                             name,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = if (last) FontWeight.SemiBold else FontWeight.Medium,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = if (last) FontWeight.Bold else FontWeight.Medium,
                             color = if (last) AccentBlue else TextSecondary,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
                                 .widthIn(max = 160.dp)
-                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
                     if (!last) {
@@ -1048,13 +1081,14 @@ private fun Breadcrumbs(title: String?, path: List<Pair<String, String>>, onJump
 
 @Composable
 private fun TrashBanner(showEmpty: Boolean = false, onEmpty: () -> Unit = {}) {
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = SurfaceVariant
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 6.dp)
+            .liquidGlassCard(shape = RoundedCornerShape(18.dp))
     ) {
         Row(Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.DeleteForever, null, tint = TextSecondary, modifier = Modifier.size(22.dp))
+            Icon(Icons.Rounded.DeleteForever, null, tint = DangerRed, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(12.dp))
             Text(
                 "Items in Drive trash are deleted forever after 30 days.",
@@ -1064,7 +1098,7 @@ private fun TrashBanner(showEmpty: Boolean = false, onEmpty: () -> Unit = {}) {
             )
             if (showEmpty) {
                 TextButton(onClick = onEmpty) {
-                    Text("Empty", color = DangerRed)
+                    Text("Empty", color = DangerRed, fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -1100,25 +1134,33 @@ private fun TextInputDialog(
     onConfirm: (String) -> Unit
 ) {
     var value by remember(initial) { mutableStateOf(initial) }
+    val palette = LocalGlarryPalette.current
+    val dialogBg = if (palette.isDark) Color(0xFF0E1A30).copy(alpha = 0.94f) else Color(0xFFF6FAFF).copy(alpha = 0.96f)
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(title) },
+        containerColor = dialogBg,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(title, fontWeight = FontWeight.Bold) },
         text = {
             OutlinedTextField(
                 value = value,
                 onValueChange = { value = it },
                 label = { Text(label) },
                 singleLine = true,
-                shape = RoundedCornerShape(12.dp)
+                shape = RoundedCornerShape(16.dp),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedBorderColor = AccentBlue,
+                    unfocusedBorderColor = BorderSubtle
+                )
             )
         },
         confirmButton = {
             TextButton(
                 onClick = { if (value.isNotBlank()) onConfirm(value.trim()) },
                 enabled = value.isNotBlank()
-            ) { Text(confirmLabel) }
+            ) { Text(confirmLabel, color = AccentBlue, fontWeight = FontWeight.Bold) }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel", color = TextSecondary) } }
     )
 }
 
@@ -1130,9 +1172,13 @@ private fun DriveFolderPicker(
     onClose: () -> Unit,
     onConfirm: () -> Unit
 ) {
+    val palette = LocalGlarryPalette.current
+    val dialogBg = if (palette.isDark) Color(0xFF0E1A30).copy(alpha = 0.94f) else Color(0xFFF6FAFF).copy(alpha = 0.96f)
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text(if (state.copy) "Copy to folder" else "Move to folder") },
+        containerColor = dialogBg,
+        shape = RoundedCornerShape(28.dp),
+        title = { Text(if (state.copy) "Copy to folder" else "Move to folder", fontWeight = FontWeight.Bold) },
         text = {
             Column {
                 val pickerCrumbState = rememberLazyListState()
@@ -1196,9 +1242,9 @@ private fun DriveFolderPicker(
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(RoundedCornerShape(12.dp))
                                     .clickable { onInto(folder) }
-                                    .padding(horizontal = 4.dp, vertical = 10.dp),
+                                    .padding(horizontal = 6.dp, vertical = 10.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(Icons.Rounded.Folder, null, tint = AccentBlue, modifier = Modifier.size(22.dp))
@@ -1206,6 +1252,7 @@ private fun DriveFolderPicker(
                                 Text(
                                     folder.name,
                                     style = MaterialTheme.typography.bodyMedium,
+                                    color = TextPrimary,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
@@ -1228,11 +1275,13 @@ private fun DriveFolderPicker(
                         state.isWorking -> "Working…"
                         state.copy -> "Copy here"
                         else -> "Move here"
-                    }
+                    },
+                    color = AccentBlue,
+                    fontWeight = FontWeight.Bold
                 )
             }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancel") } }
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancel", color = TextSecondary) } }
     )
 }
 
@@ -1249,16 +1298,16 @@ private fun DriveMediaTile(
     val context = LocalContext.current
     Box(
         modifier = modifier
-            .padding(2.dp)
+            .padding(3.dp)
             .fillMaxWidth()
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(if (selected) AccentBlueSoft else SurfaceVariant)
             .then(
-                if (selected) Modifier.border(2.dp, AccentBlue, RoundedCornerShape(8.dp))
-                else Modifier
+                if (selected) Modifier.border(2.dp, AccentBlue, RoundedCornerShape(14.dp))
+                else Modifier.border(0.8.dp, BorderSubtle, RoundedCornerShape(14.dp))
             )
-            .bounceClick(onClick = onClick, onLongClick = onLongClick, pressedScale = 0.97f),
+            .bounceClick(onClick = onClick, onLongClick = onLongClick, pressedScale = 0.96f),
         contentAlignment = Alignment.Center
     ) {
         if (item.thumbnailUri != null) {
@@ -1293,7 +1342,8 @@ private fun DriveMediaTile(
                     .padding(7.dp)
                     .size(26.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.55f)),
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.45f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
@@ -1311,7 +1361,8 @@ private fun DriveMediaTile(
                     .padding(5.dp)
                     .size(22.dp)
                     .clip(CircleShape)
-                    .background(if (selected) AccentBlue else Color.Black.copy(alpha = 0.35f)),
+                    .background(if (selected) AccentBlue else Color.Black.copy(alpha = 0.35f))
+                    .border(1.2.dp, Color.White, CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 if (selected) {
@@ -1336,9 +1387,15 @@ private fun DriveRow(
     Row(
         modifier
             .fillMaxWidth()
-            .background(if (selected) AccentBlueSoft else Color.Transparent)
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .liquidGlassCard(
+                shape = RoundedCornerShape(18.dp),
+                elevated = selected,
+                accentTinted = selected,
+                borderWidth = if (selected) 1.3.dp else 0.9.dp
+            )
             .clickable(onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (selectionMode) {
@@ -1365,7 +1422,7 @@ private fun DriveRow(
                     .crossfade(false)
                     .build()
             }
-            Box(Modifier.size(46.dp).clip(RoundedCornerShape(10.dp)).background(SurfaceVariant)) {
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(14.dp)).background(SurfaceVariant)) {
                 AsyncImage(request, item.name, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
         } else {
@@ -1373,7 +1430,7 @@ private fun DriveRow(
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(item.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(item.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Medium, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(
                 if (item.isDirectory) "Folder • ${Formatters.formatDate(item.modifiedAt)}"
                 else "${Formatters.formatFileSize(item.size)} • ${Formatters.formatDate(item.modifiedAt)}",

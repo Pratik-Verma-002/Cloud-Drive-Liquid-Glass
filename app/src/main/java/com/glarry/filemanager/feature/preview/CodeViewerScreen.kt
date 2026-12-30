@@ -80,16 +80,16 @@ import java.io.File
 
 private const val MAX_PREVIEW_BYTES = 512 * 1024L
 
-private val CODE_BG = Color(0xFF14161D)
-private val CODE_BAR = Color(0xFF1C2029)
-private val CODE_TEXT = Color(0xFFD8DEE9)
-private val CODE_MUTED = Color(0xFF6B7280)
-private val SYNTAX_KEYWORD = Color(0xFFC792EA)
-private val SYNTAX_STRING = Color(0xFFC3E88D)
-private val SYNTAX_COMMENT = Color(0xFF676E95)
-private val SYNTAX_NUMBER = Color(0xFFF78C6C)
-private val SYNTAX_TAG = Color(0xFF82AAFF)
-private val MATCH_HIGHLIGHT = Color(0xFF5C4B00)
+private val CODE_BG = Color(0xFF060B16)
+private val CODE_BAR = Color(0xFF0E1A30)
+private val CODE_TEXT = Color(0xFFE2EEFA)
+private val CODE_MUTED = Color(0xFF647A96)
+private val SYNTAX_KEYWORD = Color(0xFF38BDF8)
+private val SYNTAX_STRING = Color(0xFF34D399)
+private val SYNTAX_COMMENT = Color(0xFF566E8F)
+private val SYNTAX_NUMBER = Color(0xFFFBBF24)
+private val SYNTAX_TAG = Color(0xFF818CF8)
+private val MATCH_HIGHLIGHT = Color(0xFF0E4D6B)
 
 private val KEYWORDS = setOf(
     "fun", "val", "var", "class", "interface", "object", "data", "sealed", "enum", "override",

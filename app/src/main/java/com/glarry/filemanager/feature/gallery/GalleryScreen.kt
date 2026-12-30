@@ -2,9 +2,8 @@ package com.glarry.filemanager.feature.gallery
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -24,16 +23,15 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Cloud
-import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Cloud
+import androidx.compose.material.icons.rounded.CloudOff
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -42,16 +40,9 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
-import androidx.compose.material3.TabRowDefaults
-import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -67,34 +58,37 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import coil.Coil
+import coil.compose.AsyncImage
 import coil.request.CachePolicy
 import coil.request.ImageRequest
-import com.glarry.filemanager.data.drive.OfflinePreviews
 import com.glarry.filemanager.core.common.FileActions
 import com.glarry.filemanager.core.common.Formatters
 import com.glarry.filemanager.core.design.AccentBlue
 import com.glarry.filemanager.core.design.AccentBlueSoft
 import com.glarry.filemanager.core.design.ConfirmDeleteDialog
+import com.glarry.filemanager.core.design.DangerRed
 import com.glarry.filemanager.core.design.DragScrollTarget
 import com.glarry.filemanager.core.design.EmptyStateView
-import com.glarry.filemanager.core.design.PureWhite
 import com.glarry.filemanager.core.design.SkeletonGrid
 import com.glarry.filemanager.core.design.SurfaceVariant
 import com.glarry.filemanager.core.design.TextPrimary
 import com.glarry.filemanager.core.design.TextSecondary
 import com.glarry.filemanager.core.design.bounceClick
 import com.glarry.filemanager.core.design.dragSelectItem
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassIconButton
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassSegmentedTabs
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassTopBar
+import com.glarry.filemanager.core.design.liquidglass.LocalLiquidBottomInset
+import com.glarry.filemanager.core.design.liquidglass.liquidGlassCard
 import com.glarry.filemanager.core.design.rememberDragSelectState
+import com.glarry.filemanager.data.drive.OfflinePreviews
 import com.glarry.filemanager.domain.model.FileCategory
 import com.glarry.filemanager.domain.model.StorageItem
 
@@ -108,10 +102,10 @@ fun GalleryScreen(
     onOpenDrives: () -> Unit
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
     val state by viewModel.uiState.collectAsState()
     val snackbar = remember { SnackbarHostState() }
     val gridState = rememberLazyGridState()
+    val bottomInset = LocalLiquidBottomInset.current
     var confirmDelete by remember { mutableStateOf(false) }
     val tabs = listOf("All", "Photos", "Videos", "Drive")
     val gridBounds = remember { mutableStateOf<Rect?>(null) }
@@ -140,7 +134,6 @@ fun GalleryScreen(
 
     BackHandler(enabled = state.isSelectionMode) { viewModel.clearSelection() }
 
-    // Infinite scroll for the Drive tab.
     val nearEnd by remember {
         derivedStateOf {
             val info = gridState.layoutInfo
@@ -152,188 +145,162 @@ fun GalleryScreen(
         if (nearEnd && state.drive.nextToken != null) viewModel.loadDrive()
     }
 
-    Scaffold(
-        topBar = {
-            Surface(modifier = Modifier.fillMaxWidth(), color = PureWhite) {
-                Column {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = if (state.isSelectionMode) 8.dp else 20.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (state.isSelectionMode) {
-                            IconButton(onClick = { viewModel.clearSelection() }) {
-                                Icon(Icons.Rounded.Close, "Cancel selection")
-                            }
-                            Text(
-                                "${state.selectedIds.size} selected",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
-                            )
-                            IconButton(onClick = { viewModel.selectAll() }) { Icon(Icons.Rounded.SelectAll, "Select all") }
-                            if (state.selectedTab != TAB_DRIVE) {
-                                IconButton(onClick = { FileActions.shareItems(context, viewModel.selectedItems()) }) {
-                                    Icon(Icons.Rounded.Share, "Share")
-                                }
-                            }
-                            IconButton(onClick = { confirmDelete = true }) { Icon(Icons.Rounded.Delete, "Delete") }
-                        } else {
-                            Text(
-                                "Gallery",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.padding(vertical = 4.dp)
-                            )
-                        }
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LiquidGlassTopBar(
+                title = if (state.isSelectionMode) "${state.selectedIds.size} selected" else "Gallery",
+                subtitle = if (state.isSelectionMode) "Tap or drag to adjust" else "Photos, videos & Drive media",
+                leading = if (state.isSelectionMode) {
+                    {
+                        LiquidGlassIconButton(
+                            icon = Icons.Rounded.Close,
+                            contentDescription = "Cancel selection",
+                            onClick = { viewModel.clearSelection() },
+                            size = 38.dp
+                        )
                     }
-
-                    TabRow(
-                        selectedTabIndex = state.selectedTab,
-                        containerColor = PureWhite,
-                        contentColor = AccentBlue,
-                        indicator = { positions ->
-                            TabRowDefaults.SecondaryIndicator(
-                                Modifier.tabIndicatorOffset(positions[state.selectedTab]),
-                                color = AccentBlue,
-                                height = 3.dp
+                } else null,
+                actions = {
+                    if (state.isSelectionMode) {
+                        LiquidGlassIconButton(
+                            icon = Icons.Rounded.SelectAll,
+                            contentDescription = "Select all",
+                            onClick = { viewModel.selectAll() },
+                            size = 38.dp
+                        )
+                        if (state.selectedTab != TAB_DRIVE) {
+                            LiquidGlassIconButton(
+                                icon = Icons.Rounded.Share,
+                                contentDescription = "Share",
+                                onClick = { FileActions.shareItems(context, viewModel.selectedItems()) },
+                                size = 38.dp
                             )
                         }
-                    ) {
-                        tabs.forEachIndexed { index, title ->
-                            val selected = state.selectedTab == index
-                            Tab(
-                                selected = selected,
-                                onClick = { viewModel.setTab(index) },
-                                text = {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        if (index == TAB_DRIVE) {
-                                            Icon(Icons.Rounded.Cloud, null, modifier = Modifier.size(16.dp), tint = if (selected) AccentBlue else TextSecondary)
-                                            Box(Modifier.size(4.dp))
-                                        }
-                                        Text(
-                                            title,
-                                            style = MaterialTheme.typography.titleMedium,
-                                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-                                            color = if (selected) AccentBlue else TextSecondary
-                                        )
-                                    }
-                                }
-                            )
-                        }
+                        LiquidGlassIconButton(
+                            icon = Icons.Rounded.Delete,
+                            contentDescription = "Delete",
+                            tint = DangerRed,
+                            onClick = { confirmDelete = true },
+                            size = 38.dp
+                        )
                     }
+                },
+                bottomContent = {
+                    LiquidGlassSegmentedTabs(
+                        tabs = tabs,
+                        selectedIndex = state.selectedTab,
+                        onSelect = { viewModel.setTab(it) },
+                        leadingIcon = { idx, _ -> if (idx == TAB_DRIVE) Icons.Rounded.Cloud else null }
+                    )
                 }
-            }
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-        containerColor = PureWhite
-    ) { padding ->
-        Box(Modifier.fillMaxSize().background(PureWhite).padding(padding)) {
-            val driveTab = state.selectedTab == TAB_DRIVE
-            val items = state.visibleItems
+            )
 
-            when {
-                !driveTab && state.isLoading -> SkeletonGrid()
+            Box(Modifier.fillMaxSize()) {
+                val driveTab = state.selectedTab == TAB_DRIVE
+                val items = state.visibleItems
 
-                !driveTab && items.isEmpty() && state.localError != null -> EmptyStateView(
-                    icon = Icons.Rounded.PhotoLibrary,
-                    title = "Couldn't read local media",
-                    message = state.localError ?: "Storage query failed",
-                    actionLabel = "Try again",
-                    onActionClick = { viewModel.loadLocal() }
-                )
+                when {
+                    !driveTab && state.isLoading -> SkeletonGrid()
 
-                !driveTab && items.isEmpty() -> EmptyStateView(
-                    icon = Icons.Rounded.PhotoLibrary,
-                    title = "No media found",
-                    message = "Photos and videos on your device will show up here.",
-                    actionLabel = "Refresh",
-                    onActionClick = { viewModel.loadLocal() }
-                )
+                    !driveTab && items.isEmpty() && state.localError != null -> EmptyStateView(
+                        icon = Icons.Rounded.PhotoLibrary,
+                        title = "Couldn't read local media",
+                        message = state.localError ?: "Storage query failed",
+                        actionLabel = "Try again",
+                        onActionClick = { viewModel.loadLocal() }
+                    )
 
-                driveTab && state.drive.email == null -> EmptyStateView(
-                    icon = Icons.Rounded.Cloud,
-                    title = "See your Drive photos here",
-                    message = "Sign in with Google once and every photo and video in your Drive appears in this tab.",
-                    actionLabel = "Connect Google Drive",
-                    onActionClick = onOpenDrives
-                )
+                    !driveTab && items.isEmpty() -> EmptyStateView(
+                        icon = Icons.Rounded.PhotoLibrary,
+                        title = "No media found",
+                        message = "Photos and videos on your device will show up here.",
+                        actionLabel = "Refresh",
+                        onActionClick = { viewModel.loadLocal() }
+                    )
 
-                driveTab && state.drive.items.isEmpty() && state.drive.isLoading -> SkeletonGrid()
+                    driveTab && state.drive.email == null -> EmptyStateView(
+                        icon = Icons.Rounded.Cloud,
+                        title = "See your Drive photos here",
+                        message = "Sign in with Google once and every photo and video in your Drive appears in this tab.",
+                        actionLabel = "Connect Google Drive",
+                        onActionClick = onOpenDrives
+                    )
 
-                driveTab && state.drive.items.isEmpty() && state.drive.error != null -> EmptyStateView(
-                    icon = Icons.Rounded.Cloud,
-                    title = if (state.drive.needsReconnect) "Reconnect Google Drive" else "Couldn't load Drive",
-                    message = state.drive.error ?: "",
-                    actionLabel = if (state.drive.needsReconnect) "Open Drive" else "Try again",
-                    onActionClick = if (state.drive.needsReconnect) onOpenDrives else ({ viewModel.loadDrive(reset = true) })
-                )
+                    driveTab && state.drive.items.isEmpty() && state.drive.isLoading -> SkeletonGrid()
 
-                driveTab && state.drive.items.isEmpty() -> EmptyStateView(
-                    icon = Icons.Rounded.PhotoLibrary,
-                    title = if (!state.drive.isOnline) "No saved Drive photos yet" else "No photos or videos in Drive",
-                    message = if (!state.drive.isOnline) {
-                        "Connect to internet and tap Sync now. Saved items show here even offline."
-                    } else "Nothing to show yet.",
-                    actionLabel = if (!state.drive.isOnline) "Sync now" else "Refresh",
-                    onActionClick = if (!state.drive.isOnline) {
-                        { viewModel.syncDriveNow() }
-                    } else {
-                        { viewModel.loadDrive(reset = true) }
-                    }
-                )
+                    driveTab && state.drive.items.isEmpty() && state.drive.error != null -> EmptyStateView(
+                        icon = Icons.Rounded.Cloud,
+                        title = if (state.drive.needsReconnect) "Reconnect Google Drive" else "Couldn't load Drive",
+                        message = state.drive.error ?: "",
+                        actionLabel = if (state.drive.needsReconnect) "Open Drive" else "Try again",
+                        onActionClick = if (state.drive.needsReconnect) onOpenDrives else ({ viewModel.loadDrive(reset = true) })
+                    )
 
-                else -> {
-                    val offlineEnabled = remember(context, state.selectedTab) {
-                        state.selectedTab == TAB_DRIVE && OfflinePreviews.enabled(context)
-                    }
-                    val activeLoader = remember(context, offlineEnabled) {
-                        if (offlineEnabled) OfflinePreviews.loader(context) else Coil.imageLoader(context)
-                    }
-                    val driveToken = state.drive.email?.let { viewModel.token(it) }
-                    LazyVerticalGrid(
-                        state = gridState,
-                        columns = if (driveTab) GridCells.Fixed(3) else GridCells.Adaptive(112.dp),
-                        contentPadding = PaddingValues(2.dp),
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .onGloballyPositioned { gridBounds.value = it.boundsInWindow() }
-                    ) {
-                        if (driveTab && shouldShowDriveSyncBanner(state.drive)) {
-                            item(key = "drive-sync", span = { GridItemSpan(maxLineSpan) }) {
-                                DriveSyncBanner(
-                                    state = state.drive,
-                                    onSync = { viewModel.syncDriveNow() }
+                    driveTab && state.drive.items.isEmpty() -> EmptyStateView(
+                        icon = Icons.Rounded.PhotoLibrary,
+                        title = if (!state.drive.isOnline) "No saved Drive photos yet" else "No photos or videos in Drive",
+                        message = if (!state.drive.isOnline) {
+                            "Connect to internet and tap Sync now. Saved items show here even offline."
+                        } else "Nothing to show yet.",
+                        actionLabel = if (!state.drive.isOnline) "Sync now" else "Refresh",
+                        onActionClick = if (!state.drive.isOnline) {
+                            { viewModel.syncDriveNow() }
+                        } else {
+                            { viewModel.loadDrive(reset = true) }
+                        }
+                    )
+
+                    else -> {
+                        val offlineEnabled = remember(context, state.selectedTab) {
+                            state.selectedTab == TAB_DRIVE && OfflinePreviews.enabled(context)
+                        }
+                        val activeLoader = remember(context, offlineEnabled) {
+                            if (offlineEnabled) OfflinePreviews.loader(context) else Coil.imageLoader(context)
+                        }
+                        val driveToken = state.drive.email?.let { viewModel.token(it) }
+                        LazyVerticalGrid(
+                            state = gridState,
+                            columns = if (driveTab) GridCells.Fixed(3) else GridCells.Adaptive(110.dp),
+                            contentPadding = PaddingValues(start = 10.dp, end = 10.dp, top = 6.dp, bottom = bottomInset),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalArrangement = Arrangement.spacedBy(5.dp),
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .onGloballyPositioned { gridBounds.value = it.boundsInWindow() }
+                        ) {
+                            if (driveTab && shouldShowDriveSyncBanner(state.drive)) {
+                                item(key = "drive-sync", span = { GridItemSpan(maxLineSpan) }) {
+                                    DriveSyncBanner(
+                                        state = state.drive,
+                                        onSync = { viewModel.syncDriveNow() }
+                                    )
+                                }
+                            }
+                            itemsIndexed(items, key = { _, item -> item.id }, contentType = { _, _ -> "tile" }) { index, item ->
+                                val selected = item.id in state.selectedIds
+                                MediaTile(
+                                    item = item,
+                                    selected = selected,
+                                    selectionMode = state.isSelectionMode,
+                                    driveToken = if (item.accountId != null) driveToken else null,
+                                    offlinePreview = offlineEnabled && item.accountId != null,
+                                    imageLoader = activeLoader,
+                                    modifier = Modifier
+                                        .animateItem()
+                                        .dragSelectItem(item.id, dragSelect, enabled = true),
+                                    onClick = {
+                                        if (dragSelect.shouldSuppressClick(item.id)) return@MediaTile
+                                        if (state.isSelectionMode) viewModel.toggleSelect(item.id)
+                                        else onOpenMedia(items, index)
+                                    },
+                                    onLongClick = null
                                 )
                             }
-                        }
-                        itemsIndexed(items, key = { _, item -> item.id }, contentType = { _, _ -> "tile" }) { index, item ->
-                            val selected = item.id in state.selectedIds
-                            MediaTile(
-                                item = item,
-                                selected = selected,
-                                selectionMode = state.isSelectionMode,
-                                driveToken = if (item.accountId != null) driveToken else null,
-                                offlinePreview = offlineEnabled && item.accountId != null,
-                                imageLoader = activeLoader,
-                                modifier = Modifier
-                                    .animateItem()
-                                    .dragSelectItem(item.id, dragSelect, enabled = true),
-                                onClick = {
-                                    if (dragSelect.shouldSuppressClick(item.id)) return@MediaTile
-                                    if (state.isSelectionMode) viewModel.toggleSelect(item.id)
-                                    else onOpenMedia(items, index)
-                                },
-                                onLongClick = null
-                            )
-                        }
-                        if (driveTab && state.drive.isLoading) {
-                            item(span = { GridItemSpan(maxLineSpan) }) {
-                                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                                    CircularProgressIndicator(color = AccentBlue, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                            if (driveTab && state.drive.isLoading) {
+                                item(span = { GridItemSpan(maxLineSpan) }) {
+                                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                                        CircularProgressIndicator(color = AccentBlue, modifier = Modifier.size(24.dp), strokeWidth = 2.dp)
+                                    }
                                 }
                             }
                         }
@@ -341,6 +308,13 @@ fun GalleryScreen(
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomInset)
+        )
     }
 
     if (confirmDelete) {
@@ -376,13 +350,14 @@ private fun DriveSyncBanner(state: DriveTabState, onSync: () -> Unit) {
         offline -> "Showing saved items • Last synced ${Formatters.formatDate(state.lastSyncedAt)}"
         else -> "${state.indexedCount} files • Last synced ${Formatters.formatDate(state.lastSyncedAt)}"
     }
-    Surface(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 6.dp),
-        shape = RoundedCornerShape(14.dp),
-        color = SurfaceVariant
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .liquidGlassCard(shape = RoundedCornerShape(18.dp), accentTinted = true)
     ) {
         Row(
-            Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
@@ -392,7 +367,7 @@ private fun DriveSyncBanner(state: DriveTabState, onSync: () -> Unit) {
                 modifier = Modifier.size(20.dp)
             )
             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = TextPrimary)
                 Text(
                     subtitle,
                     style = MaterialTheme.typography.labelSmall,
@@ -403,7 +378,7 @@ private fun DriveSyncBanner(state: DriveTabState, onSync: () -> Unit) {
             if (syncing) {
                 CircularProgressIndicator(Modifier.size(20.dp), color = AccentBlue, strokeWidth = 2.dp)
             } else {
-                TextButton(onClick = onSync) { Text("Sync now") }
+                TextButton(onClick = onSync) { Text("Sync now", color = AccentBlue, fontWeight = FontWeight.SemiBold) }
             }
         }
     }
@@ -423,13 +398,13 @@ private fun MediaTile(
 ) {
     val context = LocalContext.current
     val inset by animateDpAsState(
-        targetValue = if (selected) 8.dp else 0.dp,
-        animationSpec = androidx.compose.animation.core.tween(140),
+        targetValue = if (selected) 7.dp else 0.dp,
+        animationSpec = tween(140),
         label = "tileInset"
     )
     val corner by animateDpAsState(
-        targetValue = if (selected) 10.dp else 0.dp,
-        animationSpec = androidx.compose.animation.core.tween(140),
+        targetValue = if (selected) 14.dp else 10.dp,
+        animationSpec = tween(140),
         label = "tileCorner"
     )
 
@@ -437,8 +412,9 @@ private fun MediaTile(
         modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
+            .clip(RoundedCornerShape(12.dp))
             .background(if (selected) AccentBlueSoft else SurfaceVariant)
-            .bounceClick(onClick = onClick, onLongClick = onLongClick, pressedScale = 0.97f)
+            .bounceClick(onClick = onClick, onLongClick = onLongClick, pressedScale = 0.96f)
     ) {
         val request = remember(item.id, item.modifiedAt, driveToken, offlinePreview) {
             val b = ImageRequest.Builder(context)
@@ -446,8 +422,9 @@ private fun MediaTile(
                 .size(256)
                 .crossfade(false)
             if (item.accountId != null) {
-                if (offlinePreview) b.diskCacheKey(OfflinePreviews.key(
-                    item.accountId, item.id.removePrefix("drive_"), item.modifiedAt))
+                if (offlinePreview) b.diskCacheKey(
+                    OfflinePreviews.key(item.accountId, item.id.removePrefix("drive_"), item.modifiedAt)
+                )
                 else b.diskCachePolicy(CachePolicy.DISABLED)
             }
             if (item.thumbnailUri != null && item.accountId != null && driveToken != null) {
@@ -463,7 +440,7 @@ private fun MediaTile(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(inset.value.takeIf { it.isFinite() && it >= 0f }?.dp ?: 0.dp)
-                .clip(RoundedCornerShape(corner.value.takeIf { it.isFinite() && it >= 0f }?.dp ?: 0.dp))
+                .clip(RoundedCornerShape(corner.value.takeIf { it.isFinite() && it >= 0f }?.dp ?: 10.dp))
         )
 
         if (item.category == FileCategory.VIDEOS) {
@@ -473,7 +450,8 @@ private fun MediaTile(
                     .padding(6.dp)
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(Color.Black.copy(alpha = 0.55f)),
+                    .background(Color.Black.copy(alpha = 0.55f))
+                    .border(0.8.dp, Color.White.copy(alpha = 0.45f), CircleShape),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Rounded.PlayArrow, "Video", tint = Color.White, modifier = Modifier.size(16.dp))
@@ -490,7 +468,7 @@ private fun MediaTile(
                 modifier = Modifier
                     .size(24.dp)
                     .clip(CircleShape)
-                    .background(if (selected) AccentBlue else Color.Black.copy(alpha = 0.25f))
+                    .background(if (selected) AccentBlue else Color.Black.copy(alpha = 0.28f))
                     .border(1.5.dp, Color.White, CircleShape),
                 contentAlignment = Alignment.Center
             ) {

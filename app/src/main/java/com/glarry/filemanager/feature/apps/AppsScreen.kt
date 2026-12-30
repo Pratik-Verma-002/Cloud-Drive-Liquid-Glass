@@ -7,13 +7,13 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
@@ -33,6 +33,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import com.glarry.filemanager.core.common.FileActions
 import com.glarry.filemanager.core.common.Formatters
 import com.glarry.filemanager.core.design.*
+import com.glarry.filemanager.core.design.liquidglass.*
 import com.glarry.filemanager.data.apps.ApkStatus
 import com.glarry.filemanager.data.apps.AppEntry
 import com.glarry.filemanager.data.apps.AppSource
@@ -64,7 +65,13 @@ private fun AppIcon(entry: AppEntry, modifier: Modifier = Modifier) {
     val bitmap by produceState<ImageBitmap?>(AppIconCache.get(entry.key)?.asImageBitmap(), entry.key) {
         if (value == null) value = withContext(Dispatchers.IO) { AppIconCache.load(context, entry) }?.asImageBitmap()
     }
-    Box(modifier.clip(RoundedCornerShape(12.dp)).background(SurfaceVariant), contentAlignment = Alignment.Center) {
+    Box(
+        modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(SurfaceVariant)
+            .border(0.8.dp, BorderSubtle, RoundedCornerShape(14.dp)),
+        contentAlignment = Alignment.Center
+    ) {
         val b = bitmap
         if (b != null) Image(b, entry.label, Modifier.fillMaxSize())
         else Icon(Icons.Rounded.Android, null, tint = ApkTeal)
@@ -76,92 +83,100 @@ fun AppsScreen(viewModel: AppsViewModel, onBack: () -> Unit) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
     val snackbar = remember { SnackbarHostState() }
+    val bottomInset = LocalLiquidBottomInset.current
     var searchOpen by remember { mutableStateOf(false) }
     var sortMenu by remember { mutableStateOf(false) }
     var actionsFor by remember { mutableStateOf<AppEntry?>(null) }
     var deleteFor by remember { mutableStateOf<AppEntry?>(null) }
 
     LaunchedEffect(Unit) { viewModel.ensureLoaded() }
-    // After returning from the system installer / uninstaller, refresh the lists.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { if (state.snapshot != null) viewModel.refresh() }
     LaunchedEffect(state.message) { state.message?.let { snackbar.showSnackbar(it); viewModel.consumeMessage() } }
     BackHandler(enabled = searchOpen) { searchOpen = false; viewModel.setQuery("") }
 
-    Scaffold(
-        topBar = {
-            Surface(Modifier.fillMaxWidth(), color = PureWhite) {
-                Column {
-                    Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                        Column(Modifier.weight(1f)) {
-                            Text("Apps", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
-                            Text("${state.visible.size} shown", style = MaterialTheme.typography.labelSmall, color = TextSecondary)
-                        }
-                        IconButton(onClick = { searchOpen = !searchOpen; if (!searchOpen) viewModel.setQuery("") }) {
-                            Icon(if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search, "Search")
-                        }
-                        Box {
-                            IconButton(onClick = { sortMenu = true }) { Icon(Icons.Rounded.SwapVert, "Sort") }
-                            DropdownMenu(sortMenu, { sortMenu = false }) {
-                                AppsSort.values().forEach { s ->
-                                    DropdownMenuItem(
-                                        text = { Text(s.label) },
-                                        trailingIcon = { if (s == state.sort) Icon(Icons.Rounded.Check, null, tint = AccentBlue) },
-                                        onClick = { viewModel.setSort(s); sortMenu = false }
-                                    )
-                                }
+    Box(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize()) {
+            LiquidGlassTopBar(
+                title = "Apps",
+                subtitle = "${state.visible.size} shown",
+                onBack = onBack,
+                actions = {
+                    LiquidGlassIconButton(
+                        icon = if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
+                        contentDescription = "Search",
+                        onClick = { searchOpen = !searchOpen; if (!searchOpen) viewModel.setQuery("") },
+                        size = 36.dp
+                    )
+                    Box {
+                        LiquidGlassIconButton(Icons.Rounded.SwapVert, "Sort", { sortMenu = true }, size = 36.dp)
+                        DropdownMenu(sortMenu, { sortMenu = false }) {
+                            AppsSort.values().forEach { s ->
+                                DropdownMenuItem(
+                                    text = { Text(s.label) },
+                                    trailingIcon = { if (s == state.sort) Icon(Icons.Rounded.Check, null, tint = AccentBlue) },
+                                    onClick = { viewModel.setSort(s); sortMenu = false }
+                                )
                             }
                         }
                     }
-                    AnimatedVisibility(searchOpen) {
-                        OutlinedTextField(
-                            value = state.query, onValueChange = viewModel::setQuery, singleLine = true,
-                            placeholder = { Text("Search apps") }, shape = RoundedCornerShape(14.dp),
-                            colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = AccentBlue, unfocusedBorderColor = BorderSubtle),
-                            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp)
-                        )
-                    }
-                    LazyRow(contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        items(AppsTab.values().toList()) { t ->
-                            FilterChip(
-                                selected = state.tab == t, onClick = { viewModel.setTab(t) },
-                                label = { Text("${t.label} · ${state.countFor(t)}") },
-                                colors = glarryFilterChipColors(),
-                                border = glarryFilterChipBorder(state.tab == t)
+                },
+                bottomContent = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AnimatedVisibility(searchOpen) {
+                            LiquidGlassSearchBar(
+                                query = state.query,
+                                onQueryChange = viewModel::setQuery,
+                                placeholder = "Search apps"
                             )
+                        }
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            items(AppsTab.values().toList()) { t ->
+                                LiquidGlassChip(
+                                    label = "${t.label} · ${state.countFor(t)}",
+                                    selected = state.tab == t,
+                                    onClick = { viewModel.setTab(t) }
+                                )
+                            }
                         }
                     }
                 }
-            }
-        },
-        snackbarHost = { SnackbarHost(snackbar) },
-        containerColor = PureWhite
-    ) { padding ->
-        Box(Modifier.fillMaxSize().padding(padding).background(PureWhite)) {
-            val list = state.visible
-            when {
-                state.isLoading -> SkeletonList()
-                list.isEmpty() -> EmptyStateView(
-                    icon = Icons.Rounded.Android,
-                    title = when (state.tab) {
-                        AppsTab.NOT_INSTALLED -> "No pending APKs"
-                        AppsTab.APK_FILES -> "No APK files found"
-                        else -> "No apps found"
-                    },
-                    message = when (state.tab) {
-                        AppsTab.NOT_INSTALLED -> "Downloaded APKs that aren't installed yet will appear here."
-                        AppsTab.APK_FILES -> "APK files stored on this device will appear here."
-                        else -> "Try a different search."
-                    },
-                    actionLabel = "Rescan", onActionClick = { viewModel.refresh() }
-                )
-                else -> LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = 16.dp)) {
-                    items(list, key = { it.key }, contentType = { "app" }) { app ->
-                        AppRow(app, onClick = { actionsFor = app }, modifier = Modifier.animateItem())
+            )
+
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                val list = state.visible
+                when {
+                    state.isLoading -> SkeletonList()
+                    list.isEmpty() -> EmptyStateView(
+                        icon = Icons.Rounded.Android,
+                        title = when (state.tab) {
+                            AppsTab.NOT_INSTALLED -> "No pending APKs"
+                            AppsTab.APK_FILES -> "No APK files found"
+                            else -> "No apps found"
+                        },
+                        message = when (state.tab) {
+                            AppsTab.NOT_INSTALLED -> "Downloaded APKs that aren't installed yet will appear here."
+                            AppsTab.APK_FILES -> "APK files stored on this device will appear here."
+                            else -> "Try a different search."
+                        },
+                        actionLabel = "Rescan",
+                        onActionClick = { viewModel.refresh() }
+                    )
+                    else -> LazyColumn(
+                        Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(top = 6.dp, bottom = bottomInset)
+                    ) {
+                        items(list, key = { it.key }, contentType = { "app" }) { app ->
+                            AppRow(app, onClick = { actionsFor = app }, modifier = Modifier.animateItem())
+                        }
                     }
                 }
             }
         }
+
+        SnackbarHost(
+            hostState = snackbar,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = bottomInset)
+        )
     }
 
     actionsFor?.let { app ->
@@ -211,13 +226,18 @@ fun AppsScreen(viewModel: AppsViewModel, onBack: () -> Unit) {
 @Composable
 private fun AppRow(app: AppEntry, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Row(
-        modifier.fillMaxWidth().bounceClick(onClick = onClick, pressedScale = 0.98f).padding(horizontal = 16.dp, vertical = 9.dp),
+        modifier
+            .fillMaxWidth()
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .liquidGlassCard(shape = RoundedCornerShape(18.dp))
+            .bounceClick(onClick = onClick, pressedScale = 0.98f)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        AppIcon(app, Modifier.size(48.dp))
-        Spacer(Modifier.width(14.dp))
+        AppIcon(app, Modifier.size(46.dp))
+        Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(app.label, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(app.label, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = TextPrimary, maxLines = 1, overflow = TextOverflow.Ellipsis)
             val sub = buildString {
                 if (app.versionName.isNotBlank()) append("v${app.versionName} • ")
                 append(Formatters.formatFileSize(app.sizeBytes))
@@ -232,8 +252,13 @@ private fun AppRow(app: AppEntry, onClick: () -> Unit, modifier: Modifier = Modi
                 ApkStatus.INSTALLED -> Triple("Installed", SuccessGreenSoft, SuccessGreen)
                 ApkStatus.OLDER_VERSION -> Triple("Older", SurfaceVariant, TextSecondary)
             }
-            Surface(shape = RoundedCornerShape(8.dp), color = bg) {
-                Text(txt, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), color = fg, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+            Box(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(999.dp))
+                    .background(bg)
+                    .padding(horizontal = 10.dp, vertical = 4.dp)
+            ) {
+                Text(txt, color = fg, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
             }
         }
     }

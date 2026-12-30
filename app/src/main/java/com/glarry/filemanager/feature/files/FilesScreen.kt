@@ -4,9 +4,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,60 +13,50 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.ContentCut
 import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.GridView
-import androidx.compose.material.icons.filled.SelectAll
-import androidx.compose.material.icons.filled.OpenInNew
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.GridView
 import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.OpenInNew
+import androidx.compose.material.icons.filled.SelectAll
+import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Sort
+import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapVert
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarResult
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -83,28 +71,37 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.glarry.filemanager.core.common.FileActions
+import com.glarry.filemanager.core.common.Formatters
 import com.glarry.filemanager.core.design.AccentBlue
-import com.glarry.filemanager.core.design.AccentBlueSoft
-import com.glarry.filemanager.core.design.BorderSubtle
 import com.glarry.filemanager.core.design.ConfirmDeleteDialog
 import com.glarry.filemanager.core.design.CreateFolderDialog
+import com.glarry.filemanager.core.design.DangerRed
 import com.glarry.filemanager.core.design.DragScrollTarget
 import com.glarry.filemanager.core.design.EmptyStateView
 import com.glarry.filemanager.core.design.FileGridItem
+import com.glarry.filemanager.core.design.FileRowItem
 import com.glarry.filemanager.core.design.ItemActionsSheet
 import com.glarry.filemanager.core.design.ItemDetailsDialog
-import com.glarry.filemanager.core.design.SheetAction
-import com.glarry.filemanager.core.design.FileRowItem
-import com.glarry.filemanager.core.design.PureWhite
 import com.glarry.filemanager.core.design.RenameDialog
-import com.glarry.filemanager.core.design.SurfaceVariant
+import com.glarry.filemanager.core.design.SheetAction
+import com.glarry.filemanager.core.design.SkeletonList
 import com.glarry.filemanager.core.design.TextPrimary
 import com.glarry.filemanager.core.design.TextSecondary
 import com.glarry.filemanager.core.design.dragSelectItem
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassChip
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassIconButton
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassPillButton
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassSearchBar
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassTopBar
+import com.glarry.filemanager.core.design.liquidglass.LocalLiquidBottomInset
+import com.glarry.filemanager.core.design.liquidglass.liquidGlassCard
 import com.glarry.filemanager.core.design.rememberDragSelectState
+import com.glarry.filemanager.domain.model.FileCategory
 import com.glarry.filemanager.domain.model.FileSortField
 import com.glarry.filemanager.domain.model.SortDirection
 import com.glarry.filemanager.domain.model.StorageItem
@@ -120,7 +117,8 @@ fun FilesScreen(
     onOpenTransfers: () -> Unit = {},
     onOpenTrash: () -> Unit = {}
 ) {
-    val context = androidx.compose.ui.platform.LocalContext.current
+    val context = LocalContext.current
+    val bottomInset = LocalLiquidBottomInset.current
     var actionsFor by remember { mutableStateOf<StorageItem?>(null) }
     var detailsFor by remember { mutableStateOf<StorageItem?>(null) }
     var deleteSingle by remember { mutableStateOf<StorageItem?>(null) }
@@ -133,12 +131,10 @@ fun FilesScreen(
         when {
             item.isDirectory && dir != null -> viewModel.loadDirectory(dir)
             item.isDirectory && item.hasContentUri -> viewModel.openSafDirectory(item)
-            item.category == com.glarry.filemanager.domain.model.FileCategory.IMAGES ||
-                item.category == com.glarry.filemanager.domain.model.FileCategory.VIDEOS -> {
+            item.category == FileCategory.IMAGES || item.category == FileCategory.VIDEOS -> {
                 viewModel.recordOpened(item)
                 val media = viewModel.uiState.value.filteredItems.filter {
-                    !it.isDirectory && (it.category == com.glarry.filemanager.domain.model.FileCategory.IMAGES ||
-                        it.category == com.glarry.filemanager.domain.model.FileCategory.VIDEOS)
+                    !it.isDirectory && (it.category == FileCategory.IMAGES || it.category == FileCategory.VIDEOS)
                 }
                 onOpenMedia(media, media.indexOfFirst { it.id == item.id }.coerceAtLeast(0))
             }
@@ -215,331 +211,218 @@ fun FilesScreen(
         }
     }
 
-    Scaffold(
-        topBar = {
-            Surface(
-                modifier = Modifier.fillMaxWidth(),
-                color = PureWhite,
-                shadowElevation = 2.dp
-            ) {
-                Column {
-                    if (state.isSelectionMode) {
-                        // Selection Mode Top Bar
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            IconButton(onClick = { viewModel.clearSelection() }) {
-                                Icon(Icons.Default.Close, contentDescription = "Close Selection")
-                            }
-                            Text(
-                                text = "${state.selectedIds.size} selected",
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.weight(1f)
+    val crumbs = remember(state.currentDirectory, state.safStack) {
+        if (state.safStack.isNotEmpty()) {
+            state.safStack.mapIndexed { idx, loc ->
+                loc.name to { viewModel.browseSafStack(idx) }
+            }
+        } else {
+            val rootPath = viewModel.repository.getRootDirectory().absolutePath
+            val currentPath = state.currentDirectory.absolutePath
+            val isOnPrimary = currentPath.startsWith(rootPath)
+            val rootLabel = if (isOnPrimary) "Internal" else "Storage"
+            val list = mutableListOf<Pair<String, () -> Unit>>(
+                rootLabel to { viewModel.loadDirectory(viewModel.repository.getRootDirectory()) }
+            )
+            val relative = if (isOnPrimary) currentPath.removePrefix(rootPath)
+            else currentPath.removePrefix("/storage/")
+            var cumulative = if (isOnPrimary) rootPath else "/storage"
+            relative.split(File.separator).filter { it.isNotBlank() }.forEach { part ->
+                cumulative += File.separator + part
+                val target = File(cumulative)
+                list.add(part to { viewModel.loadDirectory(target) })
+            }
+            list
+        }
+    }
+    val crumbListState = rememberLazyListState()
+    LaunchedEffect(crumbs.size, state.currentDirectory.absolutePath, state.safStack.size) {
+        if (crumbs.isNotEmpty()) crumbListState.animateScrollToItem(crumbs.lastIndex)
+    }
+
+    Box(modifier = Modifier.fillMaxSize()) {
+        Column(modifier = Modifier.fillMaxSize()) {
+            LiquidGlassTopBar(
+                title = if (state.isSelectionMode) "${state.selectedIds.size} selected" else "Files",
+                subtitle = if (state.isSelectionMode) "Selection mode" else "${state.filteredItems.size} items",
+                leading = when {
+                    state.isSelectionMode -> {
+                        {
+                            LiquidGlassIconButton(
+                                icon = Icons.Default.Close,
+                                contentDescription = "Close selection",
+                                onClick = { viewModel.clearSelection() },
+                                size = 38.dp
                             )
-                            IconButton(onClick = { viewModel.selectAll() }) {
-                                Icon(Icons.Default.SelectAll, contentDescription = "Select All")
-                            }
-                            IconButton(onClick = { FileActions.shareItems(context, viewModel.selectedItems()) }) {
-                                Icon(Icons.Default.Share, contentDescription = "Share")
-                            }
-                            IconButton(onClick = { viewModel.copySelected() }) {
-                                Icon(Icons.Default.ContentCopy, contentDescription = "Copy")
-                            }
-                            IconButton(onClick = { viewModel.cutSelected() }) {
-                                Icon(Icons.Default.ContentCut, contentDescription = "Cut")
-                            }
-                            IconButton(onClick = { showDeleteConfirmDialog = true }) {
-                                Icon(Icons.Default.Delete, contentDescription = "Delete")
+                        }
+                    }
+                    state.safStack.isNotEmpty() || !state.isAtRoot -> {
+                        {
+                            LiquidGlassIconButton(
+                                icon = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = "Back",
+                                onClick = { viewModel.navigateUp() },
+                                size = 38.dp
+                            )
+                        }
+                    }
+                    else -> null
+                },
+                actions = {
+                    if (state.isSelectionMode) {
+                        LiquidGlassIconButton(Icons.Default.SelectAll, "Select all", { viewModel.selectAll() }, size = 34.dp)
+                        LiquidGlassIconButton(Icons.Default.Share, "Share", { FileActions.shareItems(context, viewModel.selectedItems()) }, size = 34.dp)
+                        LiquidGlassIconButton(Icons.Default.ContentCopy, "Copy", { viewModel.copySelected() }, size = 34.dp)
+                        LiquidGlassIconButton(Icons.Default.ContentCut, "Cut", { viewModel.cutSelected() }, size = 34.dp)
+                        LiquidGlassIconButton(Icons.Default.Delete, "Delete", { showDeleteConfirmDialog = true }, size = 34.dp, tint = DangerRed)
+                    } else {
+                        LiquidGlassIconButton(
+                            icon = Icons.Rounded.Search,
+                            contentDescription = "Search",
+                            onClick = { isSearchActive = !isSearchActive; if (!isSearchActive) viewModel.setSearchQuery("") },
+                            size = 36.dp
+                        )
+                        LiquidGlassIconButton(
+                            icon = if (state.isGridView) Icons.Default.ViewList else Icons.Default.GridView,
+                            contentDescription = "Toggle view",
+                            onClick = { viewModel.toggleViewMode() },
+                            size = 36.dp
+                        )
+                        Box {
+                            LiquidGlassIconButton(Icons.Default.Sort, "Sort", { showSortMenu = true }, size = 36.dp)
+                            DropdownMenu(expanded = showSortMenu, onDismissRequest = { showSortMenu = false }) {
+                                DropdownMenuItem(text = { Text("Name (A to Z)") }, onClick = { viewModel.setSort(FileSortField.NAME, SortDirection.ASCENDING); showSortMenu = false })
+                                DropdownMenuItem(text = { Text("Name (Z to A)") }, onClick = { viewModel.setSort(FileSortField.NAME, SortDirection.DESCENDING); showSortMenu = false })
+                                DropdownMenuItem(text = { Text("Date (Newest first)") }, onClick = { viewModel.setSort(FileSortField.DATE_MODIFIED, SortDirection.DESCENDING); showSortMenu = false })
+                                DropdownMenuItem(text = { Text("Size (Largest first)") }, onClick = { viewModel.setSort(FileSortField.SIZE, SortDirection.DESCENDING); showSortMenu = false })
                             }
                         }
-                    } else {
-                        // Standard Top Bar
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
+                        Box {
+                            LiquidGlassIconButton(Icons.Rounded.MoreVert, "More", { showMoreMenu = true }, size = 36.dp)
+                            DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("New folder") },
+                                    leadingIcon = { Icon(Icons.Default.CreateNewFolder, null) },
+                                    onClick = { showMoreMenu = false; showCreateFolderDialog = true }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Trash") },
+                                    leadingIcon = { Icon(Icons.Default.Delete, null) },
+                                    onClick = { showMoreMenu = false; onOpenTrash() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Transfer Center") },
+                                    leadingIcon = { Icon(Icons.Rounded.SwapVert, null) },
+                                    onClick = { showMoreMenu = false; onOpenTransfers() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Choose folder with SAF…") },
+                                    leadingIcon = { Icon(Icons.Rounded.Folder, null) },
+                                    onClick = { showMoreMenu = false; treePicker.launch(null) }
+                                )
+                                if (state.savedSafTreeUri != null) {
+                                    DropdownMenuItem(
+                                        text = { Text("Browse selected folder") },
+                                        leadingIcon = { Icon(Icons.Rounded.Folder, null) },
+                                        onClick = { showMoreMenu = false; viewModel.browseSavedSafTree() }
+                                    )
+                                }
+                            }
+                        }
+                    }
+                },
+                bottomContent = {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        AnimatedVisibility(visible = isSearchActive && !state.isSelectionMode) {
+                            LiquidGlassSearchBar(
+                                query = state.searchQuery,
+                                onQueryChange = { viewModel.setSearchQuery(it) },
+                                placeholder = "Search files & folders..."
+                            )
+                        }
+                        LazyRow(
+                            state = crumbListState,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            if (state.safStack.isNotEmpty() || !state.isAtRoot) {
-                                IconButton(onClick = { viewModel.navigateUp() }) {
-                                    Icon(Icons.Default.ArrowBack, contentDescription = "Back")
-                                }
-                            }
-                            Text(
-                                text = "Files",
-                                style = MaterialTheme.typography.headlineMedium,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.weight(1f)
-                            )
-
-                            IconButton(onClick = { isSearchActive = !isSearchActive }) {
-                                Icon(Icons.Rounded.Search, contentDescription = "Search")
-                            }
-
-                            IconButton(onClick = { viewModel.toggleViewMode() }) {
-                                Icon(
-                                    imageVector = if (state.isGridView) Icons.Default.ViewList else Icons.Default.GridView,
-                                    contentDescription = "Toggle View"
-                                )
-                            }
-
-                            Box {
-                                IconButton(onClick = { showSortMenu = true }) {
-                                    Icon(Icons.Default.Sort, contentDescription = "Sort")
-                                }
-                                DropdownMenu(
-                                    expanded = showSortMenu,
-                                    onDismissRequest = { showSortMenu = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("Name (A to Z)") },
-                                        onClick = {
-                                            viewModel.setSort(FileSortField.NAME, SortDirection.ASCENDING)
-                                            showSortMenu = false
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Name (Z to A)") },
-                                        onClick = {
-                                            viewModel.setSort(FileSortField.NAME, SortDirection.DESCENDING)
-                                            showSortMenu = false
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Date (Newest first)") },
-                                        onClick = {
-                                            viewModel.setSort(FileSortField.DATE_MODIFIED, SortDirection.DESCENDING)
-                                            showSortMenu = false
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Size (Largest first)") },
-                                        onClick = {
-                                            viewModel.setSort(FileSortField.SIZE, SortDirection.DESCENDING)
-                                            showSortMenu = false
-                                        }
-                                    )
-                                }
-                            }
-
-                            Box {
-                                IconButton(onClick = { showMoreMenu = true }) {
-                                    Icon(Icons.Rounded.MoreVert, contentDescription = "More")
-                                }
-                                DropdownMenu(
-                                    expanded = showMoreMenu,
-                                    onDismissRequest = { showMoreMenu = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = { Text("New folder") },
-                                        leadingIcon = { Icon(Icons.Default.CreateNewFolder, null) },
-                                        onClick = {
-                                            showMoreMenu = false
-                                            showCreateFolderDialog = true
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Trash") },
-                                        leadingIcon = { Icon(Icons.Default.Delete, null) },
-                                        onClick = {
-                                            showMoreMenu = false
-                                            onOpenTrash()
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Transfer Center") },
-                                        leadingIcon = { Icon(Icons.Rounded.SwapVert, null) },
-                                        onClick = {
-                                            showMoreMenu = false
-                                            onOpenTransfers()
-                                        }
-                                    )
-                                    DropdownMenuItem(
-                                        text = { Text("Choose folder with SAF…") },
-                                        leadingIcon = { Icon(Icons.Rounded.Folder, null) },
-                                        onClick = { showMoreMenu = false; treePicker.launch(null) }
-                                    )
-                                    if (state.savedSafTreeUri != null) {
-                                        DropdownMenuItem(
-                                            text = { Text("Browse selected folder") },
-                                            leadingIcon = { Icon(Icons.Rounded.Folder, null) },
-                                            onClick = { showMoreMenu = false; viewModel.browseSavedSafTree() }
+                            itemsIndexed(crumbs) { index, (label, onTap) ->
+                                val isLast = index == crumbs.lastIndex
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    Box(
+                                        modifier = Modifier
+                                            .then(
+                                                if (isLast) Modifier.liquidGlassCard(shape = RoundedCornerShape(999.dp), accentTinted = true)
+                                                else Modifier.clip(RoundedCornerShape(999.dp))
+                                            )
+                                            .clickable(enabled = !isLast, onClick = onTap)
+                                    ) {
+                                        Text(
+                                            text = label,
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = if (isLast) FontWeight.Bold else FontWeight.Medium,
+                                            color = if (isLast) AccentBlue else TextSecondary,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            modifier = Modifier
+                                                .widthIn(max = 148.dp)
+                                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                                        )
+                                    }
+                                    if (!isLast) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.ChevronRight,
+                                            contentDescription = null,
+                                            tint = TextSecondary,
+                                            modifier = Modifier.size(15.dp)
                                         )
                                     }
                                 }
                             }
                         }
                     }
+                }
+            )
 
-                    // Search input bar
-                    AnimatedVisibility(visible = isSearchActive && !state.isSelectionMode) {
-                        OutlinedTextField(
-                            value = state.searchQuery,
-                            onValueChange = { viewModel.setSearchQuery(it) },
-                            placeholder = { Text("Search files & folders...") },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 6.dp),
-                            singleLine = true,
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = AccentBlue,
-                                unfocusedBorderColor = BorderSubtle
-                            )
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                if (state.savedSafTreeUri != null) {
+                    item {
+                        LiquidGlassChip(
+                            label = "Selected folder",
+                            selected = state.safStack.isNotEmpty(),
+                            onClick = { viewModel.browseSavedSafTree() }
                         )
                     }
-
-                    // Auto-scrolling Breadcrumb Path Navigation (handles deep/long folder names cleanly)
-                    val crumbs = remember(state.currentDirectory, state.safStack) {
-                        if (state.safStack.isNotEmpty()) {
-                            state.safStack.mapIndexed { idx, loc ->
-                                loc.name to { viewModel.browseSafStack(idx) }
-                            }
-                        } else {
-                            val rootPath = viewModel.repository.getRootDirectory().absolutePath
-                            val currentPath = state.currentDirectory.absolutePath
-                            val isOnPrimary = currentPath.startsWith(rootPath)
-                            val rootLabel = if (isOnPrimary) "Internal" else "Storage"
-                            val list = mutableListOf<Pair<String, () -> Unit>>(
-                                rootLabel to { viewModel.loadDirectory(viewModel.repository.getRootDirectory()) }
-                            )
-                            val relative = if (isOnPrimary) {
-                                currentPath.removePrefix(rootPath)
-                            } else {
-                                currentPath.removePrefix("/storage/")
-                            }
-                            var cumulative = if (isOnPrimary) rootPath else "/storage"
-                            relative.split(File.separator).filter { it.isNotBlank() }.forEach { part ->
-                                cumulative += File.separator + part
-                                val target = File(cumulative)
-                                list.add(part to { viewModel.loadDirectory(target) })
-                            }
-                            list
-                        }
-                    }
-                    val crumbListState = rememberLazyListState()
-                    LaunchedEffect(crumbs.size, state.currentDirectory.absolutePath, state.safStack.size) {
-                        if (crumbs.isNotEmpty()) crumbListState.animateScrollToItem(crumbs.lastIndex)
-                    }
-                    LazyRow(
-                        state = crumbListState,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .background(SurfaceVariant),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        itemsIndexed(crumbs) { index, (label, onTap) ->
-                            val isLast = index == crumbs.lastIndex
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = if (isLast) AccentBlueSoft else PureWhite.copy(alpha = 0f),
-                                    modifier = Modifier
-                                        .clip(RoundedCornerShape(8.dp))
-                                        .clickable(enabled = !isLast, onClick = onTap)
-                                ) {
-                                    Text(
-                                        text = label,
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = if (isLast) FontWeight.SemiBold else FontWeight.Medium,
-                                        color = if (isLast) AccentBlue else TextSecondary,
-                                        maxLines = 1,
-                                        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                                        modifier = Modifier
-                                            .widthIn(max = 160.dp)
-                                            .padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
-                                if (!isLast) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.ChevronRight,
-                                        contentDescription = null,
-                                        tint = TextSecondary,
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
                 }
-            }
-        },
-        floatingActionButton = {
-            if (state.clipboardState.isActive && state.clipboardState.items.isNotEmpty()) {
-                FloatingActionButton(
-                    onClick = { viewModel.pasteClipboard() },
-                    containerColor = AccentBlue,
-                    contentColor = MaterialTheme.colorScheme.onPrimary
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.ContentPaste, contentDescription = "Paste")
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(text = "Paste (${state.clipboardState.items.size})")
-                    }
-                }
-            }
-        },
-        snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = PureWhite
-    ) { padding ->
-        Column(Modifier.fillMaxSize().padding(padding).background(PureWhite)) {
-        androidx.compose.foundation.lazy.LazyRow(
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            if (state.savedSafTreeUri != null) {
-                item {
-                    androidx.compose.material3.FilterChip(
-                        selected = state.safStack.isNotEmpty(),
-                        onClick = { viewModel.browseSavedSafTree() },
-                        label = { Text("Selected folder") },
-                        colors = com.glarry.filemanager.core.design.glarryFilterChipColors(),
-                        border = com.glarry.filemanager.core.design.glarryFilterChipBorder(state.safStack.isNotEmpty())
+                items(viewModel.quickLinks) { (label, dir) ->
+                    val here = state.safStack.isEmpty() && state.currentDirectory.absolutePath == dir.absolutePath
+                    LiquidGlassChip(
+                        label = label,
+                        selected = here,
+                        onClick = { viewModel.loadDirectory(dir) }
                     )
                 }
             }
-            items(viewModel.quickLinks) { (label, dir) ->
-                val here = state.safStack.isEmpty() && state.currentDirectory.absolutePath == dir.absolutePath
-                androidx.compose.material3.FilterChip(
-                    selected = here,
-                    onClick = { viewModel.loadDirectory(dir) },
-                    label = { Text(label) },
-                    colors = com.glarry.filemanager.core.design.glarryFilterChipColors(),
-                    border = com.glarry.filemanager.core.design.glarryFilterChipBorder(here)
-                )
-            }
-        }
-        Box(
-            modifier = Modifier
-                .weight(1f)
-                .fillMaxWidth()
-                .background(PureWhite)
-        ) {
-            when {
-                state.isLoading -> {
-                    com.glarry.filemanager.core.design.SkeletonList()
-                }
-                state.filteredItems.isEmpty() -> {
-                    EmptyStateView(
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+            ) {
+                when {
+                    state.isLoading -> SkeletonList()
+                    state.filteredItems.isEmpty() -> EmptyStateView(
                         icon = Icons.Rounded.Folder,
                         title = "Folder is empty",
                         message = "No files or subdirectories found in this directory.",
                         actionLabel = "Create New Folder",
                         onActionClick = { showCreateFolderDialog = true }
                     )
-                }
-                state.isGridView -> {
-                    LazyVerticalGrid(
+                    state.isGridView -> LazyVerticalGrid(
                         columns = GridCells.Fixed(3),
                         state = gridState,
-                        contentPadding = PaddingValues(12.dp),
+                        contentPadding = PaddingValues(start = 14.dp, end = 14.dp, top = 6.dp, bottom = bottomInset),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier
@@ -563,14 +446,12 @@ fun FilesScreen(
                             )
                         }
                     }
-                }
-                else -> {
-                    LazyColumn(
+                    else -> LazyColumn(
                         state = listState,
                         modifier = Modifier
                             .fillMaxSize()
                             .onGloballyPositioned { listBounds = it.boundsInWindow() },
-                        contentPadding = PaddingValues(vertical = 4.dp)
+                        contentPadding = PaddingValues(top = 4.dp, bottom = bottomInset)
                     ) {
                         items(state.filteredItems, key = { it.id }, contentType = { if (it.isDirectory) "dir" else "file" }) { item ->
                             val isSelected = item.id in state.selectedIds
@@ -586,19 +467,34 @@ fun FilesScreen(
                                     if (state.isSelectionMode) viewModel.toggleItemSelection(item) else openItem(item)
                                 },
                                 onLongClick = null,
-                                onFavoriteToggle = {
-                                    viewModel.toggleFavorite(item)
-                                },
-                                onMoreOptions = {
-                                    actionsFor = item
-                                }
+                                onFavoriteToggle = { viewModel.toggleFavorite(item) },
+                                onMoreOptions = { actionsFor = item }
                             )
                         }
                     }
                 }
             }
         }
+
+        if (state.clipboardState.isActive && state.clipboardState.items.isNotEmpty()) {
+            LiquidGlassPillButton(
+                text = "Paste (${state.clipboardState.items.size})",
+                icon = Icons.Default.ContentPaste,
+                primary = true,
+                onClick = { viewModel.pasteClipboard() },
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(end = 18.dp, bottom = bottomInset + 8.dp),
+                contentPadding = PaddingValues(horizontal = 20.dp, vertical = 13.dp)
+            )
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .padding(bottom = bottomInset)
+        )
     }
 
     if (showCreateFolderDialog) {
@@ -627,7 +523,7 @@ fun FilesScreen(
         val isZip = item.extension.equals("zip", true)
         ItemActionsSheet(
             title = item.name,
-            subtitle = if (item.isDirectory) "Folder" else com.glarry.filemanager.core.common.Formatters.formatFileSize(item.size),
+            subtitle = if (item.isDirectory) "Folder" else Formatters.formatFileSize(item.size),
             actions = buildList {
                 if (!item.isDirectory) {
                     add(SheetAction("Open", Icons.Default.OpenInNew) { openItem(item) })
@@ -647,7 +543,8 @@ fun FilesScreen(
     detailsFor?.let { ItemDetailsDialog(it) { detailsFor = null } }
     deleteSingle?.let { item ->
         ConfirmDeleteDialog(
-            itemCount = 1, itemName = item.name,
+            itemCount = 1,
+            itemName = item.name,
             localTrash = item.file != null,
             onDismiss = { deleteSingle = null },
             onConfirm = { viewModel.deleteItems(listOf(item)); deleteSingle = null }

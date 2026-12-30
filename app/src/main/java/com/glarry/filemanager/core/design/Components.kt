@@ -1,54 +1,25 @@
 package com.glarry.filemanager.core.design
 
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.ButtonColors
-import androidx.compose.material3.CheckboxColors
-import androidx.compose.material3.FilterChipDefaults
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.RadioButtonColors
-import androidx.compose.material3.RadioButtonDefaults
-import androidx.compose.material3.SelectableChipColors
-import androidx.compose.material3.SwitchColors
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -68,26 +39,25 @@ import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.InsertDriveFile
 import androidx.compose.material.icons.rounded.Movie
-import androidx.compose.material.icons.rounded.VideoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonColors
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CheckboxColors
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationBarItemDefaults
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.RadioButtonColors
+import androidx.compose.material3.RadioButtonDefaults
+import androidx.compose.material3.SelectableChipColors
 import androidx.compose.material3.Surface
+import androidx.compose.material3.SwitchColors
+import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -98,38 +68,42 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
-import coil.request.ImageRequest
 import coil.request.CachePolicy
+import coil.request.ImageRequest
 import com.glarry.filemanager.core.common.Formatters
 import com.glarry.filemanager.core.common.PathFormatters
-import com.glarry.filemanager.core.navigation.BottomNavItem
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassPillButton
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassPreset
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassProgressBar
+import com.glarry.filemanager.core.design.liquidglass.LiquidGlassSurface
+import com.glarry.filemanager.core.design.liquidglass.LiquidWaterNavBar
+import com.glarry.filemanager.core.design.liquidglass.liquidGlassCard
 import com.glarry.filemanager.domain.model.FileCategory
 import com.glarry.filemanager.domain.model.StorageItem
 
 /**
- * Shared high-contrast control palettes so switches, radios, checkboxes, chips, and buttons
- * never blend into Light, Dark, AMOLED, or Material You card backgrounds.
+ * Shared high-contrast Liquid Glass control palettes tuned for Light, Dark, AMOLED, and Material You.
  */
 @Composable
 fun glarrySwitchColors(): SwitchColors {
-    val isDark = PureWhite.luminance() < 0.5f
+    val palette = LocalGlarryPalette.current
     return SwitchDefaults.colors(
-        checkedThumbColor = MaterialTheme.colorScheme.onPrimary,
-        checkedTrackColor = AccentBlue,
-        checkedBorderColor = AccentBlue,
-        uncheckedThumbColor = if (isDark) Color(0xFFD1D5DB) else Color(0xFFFFFFFF),
-        uncheckedTrackColor = if (isDark) Color(0xFF2B323D) else Color(0xFFCBD5E1),
-        uncheckedBorderColor = if (isDark) Color(0xFF687385) else Color(0xFF94A3B8)
+        checkedThumbColor = Color.White,
+        checkedTrackColor = palette.accent,
+        checkedBorderColor = palette.accentSecondary.copy(alpha = 0.7f),
+        uncheckedThumbColor = if (palette.isDark) Color(0xFFE2E8F0) else Color.White,
+        uncheckedTrackColor = if (palette.isDark) Color.White.copy(alpha = 0.14f) else Color(0xFF94A3B8).copy(alpha = 0.36f),
+        uncheckedBorderColor = if (palette.isDark) Color.White.copy(alpha = 0.24f) else Color.White.copy(alpha = 0.75f)
     )
 }
 
@@ -142,30 +116,36 @@ fun glarryRadioColors(): RadioButtonColors = RadioButtonDefaults.colors(
 @Composable
 fun glarryCheckboxColors(): CheckboxColors = CheckboxDefaults.colors(
     checkedColor = AccentBlue,
-    checkmarkColor = MaterialTheme.colorScheme.onPrimary,
+    checkmarkColor = if (LocalGlarryPalette.current.isDark) Color(0xFF041427) else Color.White,
     uncheckedColor = TextSecondary
 )
 
 @Composable
-fun glarryFilterChipColors(): SelectableChipColors = FilterChipDefaults.filterChipColors(
-    containerColor = PureWhite,
-    labelColor = TextPrimary,
-    iconColor = TextSecondary,
-    selectedContainerColor = AccentBlueSoft,
-    selectedLabelColor = AccentBlue,
-    selectedLeadingIconColor = AccentBlue
-)
+fun glarryFilterChipColors(): SelectableChipColors {
+    val palette = LocalGlarryPalette.current
+    return FilterChipDefaults.filterChipColors(
+        containerColor = palette.glassSurface,
+        labelColor = palette.textPrimary,
+        iconColor = palette.textSecondary,
+        selectedContainerColor = palette.accentSoft,
+        selectedLabelColor = palette.accent,
+        selectedLeadingIconColor = palette.accent
+    )
+}
 
 @Composable
-fun glarryFilterChipBorder(selected: Boolean): BorderStroke = BorderStroke(
-    width = 1.dp,
-    color = if (selected) AccentBlue.copy(alpha = 0.5f) else BorderSubtle
-)
+fun glarryFilterChipBorder(selected: Boolean): BorderStroke {
+    val palette = LocalGlarryPalette.current
+    return BorderStroke(
+        width = 1.dp,
+        color = if (selected) palette.accent.copy(alpha = 0.58f) else palette.border
+    )
+}
 
 @Composable
 fun glarryPrimaryButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
     containerColor = AccentBlue,
-    contentColor = MaterialTheme.colorScheme.onPrimary,
+    contentColor = if (LocalGlarryPalette.current.isDark) Color(0xFF041427) else Color.White,
     disabledContainerColor = SurfaceVariant,
     disabledContentColor = TextTertiary
 )
@@ -173,132 +153,25 @@ fun glarryPrimaryButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
 @Composable
 fun glarryDangerButtonColors(): ButtonColors = ButtonDefaults.buttonColors(
     containerColor = DangerRed,
-    contentColor = MaterialTheme.colorScheme.onError,
+    contentColor = Color.White,
     disabledContainerColor = SurfaceVariant,
     disabledContentColor = TextTertiary
 )
 
 /**
- * Clean, normal, responsive bottom navigation bar built to fit cleanly on every phone size
- * (narrow 320dp phones, compact 360dp phones, standard phones, tall gesture phones, 3-button
- * navigation bars, and wide tablets) across Light, Dark, AMOLED, and Material You themes.
+ * Water-style floating Liquid Glass navigation dock (delegates to [LiquidWaterNavBar]).
  */
 @Composable
 fun GlarryBottomBar(
     currentRoute: String,
-    onNavigate: (String) -> Unit
+    onNavigate: (String) -> Unit,
+    minimized: Boolean = false
 ) {
-    val haptic = LocalHapticFeedback.current
-    val items = remember { BottomNavItem.values() }
-    val selectedIndex = items.indexOfFirst { it.route == currentRoute }.coerceAtLeast(0)
-
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        color = PureWhite,
-        tonalElevation = 0.dp
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            HorizontalDivider(thickness = 1.dp, color = DividerColor)
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .navigationBarsPadding(),
-                contentAlignment = Alignment.Center
-            ) {
-                val isCompact = maxWidth < 360.dp
-                val isWide = maxWidth >= 480.dp
-                val iconSize = if (isCompact) 20.dp else 22.dp
-                val pillWidth = when {
-                    isCompact -> 40.dp
-                    isWide -> 56.dp
-                    else -> 48.dp
-                }
-                val pillHeight = when {
-                    isCompact -> 26.dp
-                    isWide -> 30.dp
-                    else -> 28.dp
-                }
-                val labelSize = when {
-                    isCompact -> 9.5.sp
-                    isWide -> 11.sp
-                    else -> 10.5.sp
-                }
-                val labelLineHeight = when {
-                    isCompact -> 11.5.sp
-                    isWide -> 13.sp
-                    else -> 12.5.sp
-                }
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .widthIn(max = 600.dp)
-                        .heightIn(min = 60.dp)
-                        .padding(horizontal = if (isCompact) 2.dp else 4.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    items.forEachIndexed { index, item ->
-                        val selected = index == selectedIndex
-                        val tint by animateColorAsState(
-                            targetValue = if (selected) AccentBlue else TextSecondary,
-                            animationSpec = tween(160),
-                            label = "navTint"
-                        )
-                        val pillColor by animateColorAsState(
-                            targetValue = if (selected) AccentBlueSoft else Color.Transparent,
-                            animationSpec = tween(160),
-                            label = "navPill"
-                        )
-                        val interaction = remember { MutableInteractionSource() }
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable(
-                                    interactionSource = interaction,
-                                    indication = null
-                                ) {
-                                    if (!selected) {
-                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                    }
-                                    onNavigate(item.route)
-                                }
-                                .padding(vertical = 2.dp),
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.Center
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .width(pillWidth)
-                                    .height(pillHeight)
-                                    .clip(RoundedCornerShape(pillHeight / 2))
-                                    .background(pillColor),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = item.icon,
-                                    contentDescription = item.title,
-                                    tint = tint,
-                                    modifier = Modifier.size(iconSize)
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(3.dp))
-                            Text(
-                                text = item.title,
-                                color = tint,
-                                fontSize = labelSize,
-                                lineHeight = labelLineHeight,
-                                letterSpacing = if (isCompact) (-0.2).sp else 0.sp,
-                                fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Medium,
-                                maxLines = 1,
-                                softWrap = false,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            }
-        }
-    }
+    LiquidWaterNavBar(
+        currentRoute = currentRoute,
+        onNavigate = onNavigate,
+        minimized = minimized
+    )
 }
 
 @Composable
@@ -349,17 +222,30 @@ fun FileCategoryIcon(
         }
     }
 
+    val isDark = LocalGlarryPalette.current.isDark
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.12f)),
+            .clip(RoundedCornerShape(14.dp))
+            .background(
+                Brush.linearGradient(
+                    listOf(
+                        color.copy(alpha = if (isDark) 0.28f else 0.22f),
+                        color.copy(alpha = if (isDark) 0.14f else 0.10f)
+                    )
+                )
+            )
+            .border(
+                width = 0.85.dp,
+                color = color.copy(alpha = if (isDark) 0.42f else 0.28f),
+                shape = RoundedCornerShape(14.dp)
+            ),
         contentAlignment = Alignment.Center
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
             tint = color,
-            modifier = Modifier.size(24.dp)
+            modifier = Modifier.size(23.dp)
         )
     }
 }
@@ -377,27 +263,28 @@ fun FileRowItem(
     showPath: Boolean = false,
     modifier: Modifier = Modifier
 ) {
-    val bg by animateColorAsState(
-        targetValue = if (isSelected) AccentBlueSoft else PureWhite,
-        animationSpec = tween(140),
-        label = "rowBg"
-    )
     val context = LocalContext.current
     val clickableModifier = if (onLongClick != null) {
         Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
     } else {
         Modifier.combinedClickable(onClick = onClick)
     }
-    Surface(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .then(clickableModifier),
-        color = bg
+            .padding(horizontal = 14.dp, vertical = 4.dp)
+            .liquidGlassCard(
+                shape = RoundedCornerShape(18.dp),
+                elevated = isSelected,
+                accentTinted = isSelected,
+                borderWidth = if (isSelected) 1.3.dp else 0.9.dp
+            )
+            .then(clickableModifier)
     ) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
+                .padding(horizontal = 12.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (isSelectionMode) {
@@ -405,16 +292,17 @@ fun FileRowItem(
                     checked = isSelected,
                     onCheckedChange = null,
                     colors = glarryCheckboxColors(),
-                    modifier = Modifier.padding(end = 10.dp)
+                    modifier = Modifier.padding(end = 8.dp)
                 )
             }
 
             if (!item.isDirectory && (item.category == FileCategory.IMAGES || item.category == FileCategory.VIDEOS) && item.thumbnailUri != null) {
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(14.dp))
                         .background(SurfaceVariant)
+                        .border(0.8.dp, BorderSubtle, RoundedCornerShape(14.dp))
                 ) {
                     AsyncImage(
                         model = remember(item.id, item.thumbnailUri) {
@@ -434,7 +322,7 @@ fun FileRowItem(
                 FileCategoryIcon(
                     category = item.category,
                     isDirectory = item.isDirectory,
-                    modifier = Modifier.size(44.dp)
+                    modifier = Modifier.size(46.dp)
                 )
             }
 
@@ -444,6 +332,8 @@ fun FileRowItem(
                 Text(
                     text = item.name,
                     style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Medium,
+                    color = TextPrimary,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -468,23 +358,23 @@ fun FileRowItem(
             }
 
             if (onFavoriteToggle != null && !isSelectionMode) {
-                IconButton(onClick = onFavoriteToggle) {
+                IconButton(onClick = onFavoriteToggle, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = if (item.isFavorite) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
                         contentDescription = "Favorite",
                         tint = if (item.isFavorite) DangerRed else TextTertiary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
 
             if (onMoreOptions != null && !isSelectionMode) {
-                IconButton(onClick = onMoreOptions) {
+                IconButton(onClick = onMoreOptions, modifier = Modifier.size(36.dp)) {
                     Icon(
                         imageVector = Icons.Filled.MoreVert,
                         contentDescription = "More",
                         tint = TextSecondary,
-                        modifier = Modifier.size(20.dp)
+                        modifier = Modifier.size(19.dp)
                     )
                 }
             }
@@ -508,17 +398,16 @@ fun FileGridItem(
     } else {
         Modifier.combinedClickable(onClick = onClick)
     }
-    Surface(
+    Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .border(
-                width = if (isSelected) 2.dp else 1.dp,
-                color = if (isSelected) AccentBlue else BorderSubtle,
-                shape = RoundedCornerShape(12.dp)
+            .liquidGlassCard(
+                shape = RoundedCornerShape(20.dp),
+                elevated = isSelected,
+                accentTinted = isSelected,
+                borderWidth = if (isSelected) 1.6.dp else 1.dp
             )
-            .then(clickableModifier),
-        color = if (isSelected) AccentBlueSoft else PureWhite
+            .then(clickableModifier)
     ) {
         Column(
             modifier = Modifier.padding(8.dp),
@@ -528,7 +417,7 @@ fun FileGridItem(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(RoundedCornerShape(14.dp))
                     .background(SurfaceVariant),
                 contentAlignment = Alignment.Center
             ) {
@@ -550,7 +439,7 @@ fun FileGridItem(
                     FileCategoryIcon(
                         category = item.category,
                         isDirectory = item.isDirectory,
-                        modifier = Modifier.size(48.dp)
+                        modifier = Modifier.size(50.dp)
                     )
                 }
 
@@ -558,25 +447,26 @@ fun FileGridItem(
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
-                            .padding(4.dp)
+                            .padding(6.dp)
                             .clip(CircleShape)
-                            .background(if (isSelected) PureWhite else Color.Transparent)
+                            .background(if (isSelected) Color.White else Color.Black.copy(alpha = 0.28f))
                     ) {
                         Icon(
                             imageVector = if (isSelected) Icons.Filled.CheckCircle else Icons.Outlined.CheckCircleOutline,
                             contentDescription = null,
-                            tint = if (isSelected) AccentBlue else TextTertiary,
+                            tint = if (isSelected) AccentBlue else Color.White,
                             modifier = Modifier.size(22.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
+            Spacer(modifier = Modifier.height(7.dp))
 
             Text(
                 text = item.name,
                 style = MaterialTheme.typography.titleSmall,
+                color = TextPrimary,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -604,50 +494,65 @@ fun EmptyStateView(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(32.dp),
+            .padding(28.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.Center
     ) {
-        Box(
-            modifier = Modifier
-                .size(72.dp)
-                .clip(CircleShape)
-                .background(SurfaceVariant),
-            contentAlignment = Alignment.Center
+        LiquidGlassSurface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(28.dp),
+            cornerRadius = 28.dp,
+            preset = LiquidGlassPreset.Card,
+            useLiveBackdrop = false
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = TextSecondary,
-                modifier = Modifier.size(36.dp)
-            )
-        }
-
-        Spacer(modifier = Modifier.height(16.dp))
-
-        Text(
-            text = title,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.SemiBold
-        )
-
-        Spacer(modifier = Modifier.height(8.dp))
-
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyMedium,
-            color = TextSecondary,
-            modifier = Modifier.padding(horizontal = 16.dp)
-        )
-
-        if (actionLabel != null && onActionClick != null) {
-            Spacer(modifier = Modifier.height(20.dp))
-            Button(
-                onClick = onActionClick,
-                colors = glarryPrimaryButtonColors(),
-                shape = RoundedCornerShape(8.dp)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp, vertical = 28.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(text = actionLabel)
+                Box(
+                    modifier = Modifier
+                        .size(72.dp)
+                        .liquidGlassCard(shape = CircleShape, accentTinted = true),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = AccentBlue,
+                        modifier = Modifier.size(34.dp)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    textAlign = TextAlign.Center
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                Text(
+                    text = message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = TextSecondary,
+                    textAlign = TextAlign.Center
+                )
+
+                if (actionLabel != null && onActionClick != null) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                    LiquidGlassPillButton(
+                        text = actionLabel,
+                        onClick = onActionClick,
+                        primary = true,
+                        contentPadding = PaddingValues(horizontal = 24.dp, vertical = 12.dp)
+                    )
+                }
             }
         }
     }
@@ -659,46 +564,64 @@ fun StorageUsageBar(
     totalBytes: Long,
     label: String = "Internal Storage"
 ) {
+    val palette = LocalGlarryPalette.current
     val usedFormatted = Formatters.formatFileSize(usedBytes)
     val totalFormatted = Formatters.formatFileSize(totalBytes)
     val progress = if (totalBytes > 0) (usedBytes.toFloat() / totalBytes.toFloat()).coerceIn(0f, 1f) else 0f
+    val pct = (progress * 100).toInt()
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(SurfaceVariant)
-            .padding(16.dp)
+    LiquidGlassSurface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(24.dp),
+        cornerRadius = 24.dp,
+        preset = LiquidGlassPreset.Card,
+        useLiveBackdrop = false
     ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = "$usedFormatted / $totalFormatted",
-                style = MaterialTheme.typography.bodySmall,
-                color = TextSecondary
-            )
-        }
-
-        Spacer(modifier = Modifier.height(10.dp))
-
-        LinearProgressIndicator(
-            progress = { progress },
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(8.dp)
-                .clip(RoundedCornerShape(4.dp)),
-            color = if (progress > 0.9f) DangerRed else AccentBlue,
-            trackColor = if (PureWhite == Color.Black) Color(0xFF1F242C) else PureWhite,
-            strokeCap = StrokeCap.Round
-        )
+                .padding(18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Column {
+                    Text(
+                        text = label,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = palette.textPrimary
+                    )
+                    Text(
+                        text = "$usedFormatted of $totalFormatted used",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = palette.textSecondary
+                    )
+                }
+                Box(
+                    modifier = Modifier
+                        .liquidGlassCard(shape = RoundedCornerShape(999.dp), accentTinted = true)
+                        .padding(horizontal = 12.dp, vertical = 5.dp)
+                ) {
+                    Text(
+                        text = "$pct%",
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = if (progress > 0.9f) palette.danger else palette.accent
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(14.dp))
+
+            LiquidGlassProgressBar(
+                progress = progress,
+                height = 10.dp,
+                danger = progress > 0.9f
+            )
+        }
     }
 }
 
@@ -709,18 +632,23 @@ fun RenameDialog(
     onConfirm: (String) -> Unit
 ) {
     var newName by remember { mutableStateOf(currentName) }
+    val palette = LocalGlarryPalette.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Rename") },
+        containerColor = if (palette.isDark) Color(0xFF0E1A30).copy(alpha = 0.94f) else Color(0xFFF6FAFF).copy(alpha = 0.96f),
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("Rename", fontWeight = FontWeight.Bold) },
         text = {
             OutlinedTextField(
                 value = newName,
                 onValueChange = { newName = it },
                 label = { Text("New Name") },
                 singleLine = true,
+                shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = AccentBlue,
+                    unfocusedBorderColor = BorderSubtle,
                     focusedLabelColor = AccentBlue
                 )
             )
@@ -732,6 +660,7 @@ fun RenameDialog(
                         onConfirm(newName.trim())
                     }
                 },
+                shape = RoundedCornerShape(999.dp),
                 colors = glarryPrimaryButtonColors()
             ) {
                 Text("Rename")
@@ -739,7 +668,7 @@ fun RenameDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = TextSecondary)
             }
         }
     )
@@ -751,18 +680,23 @@ fun CreateFolderDialog(
     onConfirm: (String) -> Unit
 ) {
     var folderName by remember { mutableStateOf("") }
+    val palette = LocalGlarryPalette.current
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("New Folder") },
+        containerColor = if (palette.isDark) Color(0xFF0E1A30).copy(alpha = 0.94f) else Color(0xFFF6FAFF).copy(alpha = 0.96f),
+        shape = RoundedCornerShape(28.dp),
+        title = { Text("New Folder", fontWeight = FontWeight.Bold) },
         text = {
             OutlinedTextField(
                 value = folderName,
                 onValueChange = { folderName = it },
                 label = { Text("Folder Name") },
                 singleLine = true,
+                shape = RoundedCornerShape(16.dp),
                 colors = OutlinedTextFieldDefaults.colors(
                     focusedBorderColor = AccentBlue,
+                    unfocusedBorderColor = BorderSubtle,
                     focusedLabelColor = AccentBlue
                 )
             )
@@ -774,6 +708,7 @@ fun CreateFolderDialog(
                         onConfirm(folderName.trim())
                     }
                 },
+                shape = RoundedCornerShape(999.dp),
                 colors = glarryPrimaryButtonColors()
             ) {
                 Text("Create")
@@ -781,7 +716,7 @@ fun CreateFolderDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = TextSecondary)
             }
         }
     )
@@ -796,15 +731,19 @@ fun ConfirmDeleteDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
+    val palette = LocalGlarryPalette.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = if (palette.isDark) Color(0xFF0E1A30).copy(alpha = 0.94f) else Color(0xFFF6FAFF).copy(alpha = 0.96f),
+        shape = RoundedCornerShape(28.dp),
         title = {
             Text(
                 when {
                     trashMode -> "Move to Drive trash?"
                     localTrash -> "Move to Trash?"
                     else -> "Delete Permanently"
-                }
+                },
+                fontWeight = FontWeight.Bold
             )
         },
         text = {
@@ -814,11 +753,12 @@ fun ConfirmDeleteDialog(
                 localTrash -> "Move $what to Trash? You can restore it within 30 days."
                 else -> "Are you sure you want to permanently delete $what? This cannot be undone."
             }
-            Text(msg)
+            Text(msg, color = TextSecondary)
         },
         confirmButton = {
             Button(
                 onClick = onConfirm,
+                shape = RoundedCornerShape(999.dp),
                 colors = glarryDangerButtonColors()
             ) {
                 Text(if (trashMode || localTrash) "Move to trash" else "Delete")
@@ -826,12 +766,11 @@ fun ConfirmDeleteDialog(
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancel")
+                Text("Cancel", color = TextSecondary)
             }
         }
     )
 }
-
 
 data class SheetAction(
     val label: String,
@@ -840,7 +779,7 @@ data class SheetAction(
     val onClick: () -> Unit
 )
 
-/** Bottom sheet shown on long-press / "more" so every file has real options. */
+/** Translucent Liquid Glass bottom sheet shown on long-press / "more". */
 @Composable
 fun ItemActionsSheet(
     title: String,
@@ -848,32 +787,66 @@ fun ItemActionsSheet(
     actions: List<SheetAction>,
     onDismiss: () -> Unit
 ) {
+    val palette = LocalGlarryPalette.current
     androidx.compose.material3.ModalBottomSheet(
         onDismissRequest = onDismiss,
-        containerColor = PureWhite,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)
+        containerColor = if (palette.isDark) Color(0xFF0B1629).copy(alpha = 0.92f) else Color(0xFFF4F9FF).copy(alpha = 0.94f),
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
     ) {
-        Column(modifier = Modifier.padding(bottom = 24.dp)) {
+        Column(modifier = Modifier.padding(bottom = 28.dp)) {
             Column(Modifier.padding(horizontal = 24.dp, vertical = 4.dp)) {
-                Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = TextPrimary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
                 if (subtitle != null) {
-                    Text(subtitle, style = MaterialTheme.typography.bodySmall, color = TextSecondary, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextSecondary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
-            Spacer(Modifier.height(8.dp))
-            actions.forEachIndexed { index, action ->
+            Spacer(Modifier.height(10.dp))
+            actions.forEach { action ->
                 val tint = if (action.destructive) DangerRed else TextPrimary
+                val iconBg = if (action.destructive) DangerRedSoft else AccentBlueSoft
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .staggeredAppear(index, 25L)
+                        .padding(horizontal = 16.dp, vertical = 3.dp)
+                        .clip(RoundedCornerShape(16.dp))
                         .combinedClickable(onClick = { onDismiss(); action.onClick() })
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
+                        .padding(horizontal = 10.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Icon(action.icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
-                    Spacer(Modifier.width(18.dp))
-                    Text(action.label, style = MaterialTheme.typography.bodyLarge, color = tint)
+                    Box(
+                        modifier = Modifier
+                            .size(38.dp)
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(iconBg),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            action.icon,
+                            contentDescription = null,
+                            tint = if (action.destructive) DangerRed else AccentBlue,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Text(
+                        action.label,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = FontWeight.Medium,
+                        color = tint
+                    )
                 }
             }
         }
@@ -882,11 +855,15 @@ fun ItemActionsSheet(
 
 @Composable
 fun ItemDetailsDialog(item: StorageItem, onDismiss: () -> Unit) {
+    val palette = LocalGlarryPalette.current
     AlertDialog(
         onDismissRequest = onDismiss,
+        containerColor = if (palette.isDark) Color(0xFF0E1A30).copy(alpha = 0.94f) else Color(0xFFF6FAFF).copy(alpha = 0.96f),
+        shape = RoundedCornerShape(28.dp),
         title = {
             Text(
                 "Details",
+                fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -900,7 +877,7 @@ fun ItemDetailsDialog(item: StorageItem, onDismiss: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Location", style = MaterialTheme.typography.labelSmall, color = TextTertiary)
                     Surface(
-                        shape = RoundedCornerShape(10.dp),
+                        shape = RoundedCornerShape(14.dp),
                         color = SurfaceVariant,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -908,7 +885,7 @@ fun ItemDetailsDialog(item: StorageItem, onDismiss: () -> Unit) {
                             PathFormatters.compactPath(item.path, maxSegments = 4).ifBlank { item.path },
                             style = MaterialTheme.typography.bodySmall,
                             color = TextPrimary,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
                         )
                     }
                 }
@@ -917,7 +894,11 @@ fun ItemDetailsDialog(item: StorageItem, onDismiss: () -> Unit) {
                 DetailLine("Modified", Formatters.formatDate(item.modifiedAt))
             }
         },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("Close", color = AccentBlue) } }
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Close", color = AccentBlue, fontWeight = FontWeight.SemiBold)
+            }
+        }
     )
 }
 
