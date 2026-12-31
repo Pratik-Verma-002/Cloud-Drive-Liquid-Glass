@@ -20,8 +20,8 @@
 | **Version** | `1.0.0` (`versionCode = 1`) |
 | **Min / Target / Compile SDK** | `26` (Android 8.0+) / `36` / `36` |
 | **Release Keystore Path** | `jks/cloud-release.jks` *(keep repository private!)* |
-| **Release APK SHA-1** | `Pending CI verification (auto-updated by GitHub Actions)` |
-| **Release APK SHA-256** | `Pending CI verification (auto-updated by GitHub Actions)` |
+| **Release APK SHA-1** | `BF:19:07:10:A7:E2:96:C4:AE:1A:F8:5D:E8:69:C7:EB:88:E7:B5:88` |
+| **Release APK SHA-256** | `25:CF:EE:6C:FF:B6:D5:FA:79:80:19:FC:4E:BC:07:C7:DF:36:43:8C:CC:CD:99:0B:B2:1D:D9:6E:DE:EE:C8:A6` |
 | **Local Debug APK SHA-1** | `3E:E6:4E:9A:29:E3:77:4A:01:32:40:C8:16:6E:D3:8B:33:6A:72:FF` |
 | **Local Debug APK SHA-256** | `D6:87:92:EE:D1:E0:E0:1E:D9:98:08:7D:4C:C4:C8:95:F9:D9:8B:45:7A:45:D5:D2:B8:86:21:F8:BA:4E:DE:89` |
 
