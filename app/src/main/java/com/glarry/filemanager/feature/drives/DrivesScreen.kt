@@ -178,7 +178,9 @@ fun DrivesScreen(
     viewModel: DrivesViewModel,
     onOpenMedia: (List<StorageItem>, Int) -> Unit,
     onOpenTransfers: () -> Unit = {},
-    onOpenAudio: (List<StorageItem>, StorageItem) -> Unit = { _, _ -> }
+    onOpenAudio: (List<StorageItem>, StorageItem) -> Unit = { _, _ -> },
+    onOpenFile: (String) -> Unit = {},
+    onOpenApk: (String, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
@@ -490,7 +492,7 @@ fun DrivesScreen(
                                             else viewModel.openFile(
                                                 file,
                                                 onOpenMedia = onOpenMedia,
-                                                onOpenLocal = { FileActions.open(context, it) },
+                                                onOpenLocal = { onOpenFile(it.absolutePath) },
                                                 onOpenAudio = onOpenAudio
                                             )
                                         },
@@ -522,7 +524,7 @@ fun DrivesScreen(
                                                 else -> viewModel.openFile(
                                                     file,
                                                     onOpenMedia = onOpenMedia,
-                                                    onOpenLocal = { FileActions.open(context, it) },
+                                                    onOpenLocal = { onOpenFile(it.absolutePath) },
                                                     onOpenAudio = onOpenAudio
                                                 )
                                             }
@@ -583,13 +585,15 @@ fun DrivesScreen(
                 add(SheetAction("Details", Icons.Rounded.Info) { detailsFor = item })
             } else {
                 add(SheetAction(if (item.isDirectory) "Open folder" else "Open", Icons.AutoMirrored.Rounded.OpenInNew) {
-                    viewModel.openFile(item, onOpenMedia, { FileActions.open(context, it) }, onOpenAudio)
+                    viewModel.openFile(item, onOpenMedia, { onOpenFile(it.absolutePath) }, onOpenAudio)
                 })
                 if (!item.isDirectory) {
                     add(SheetAction("Download to phone", Icons.Rounded.Download) { viewModel.download(item) })
                 }
                 if (item.category == FileCategory.APK) {
-                    add(SheetAction("Install", Icons.Rounded.Android) { viewModel.installApk(item) })
+                    add(SheetAction("Install", Icons.Rounded.Android) {
+                        viewModel.installApk(item) { apkFile -> onOpenApk(apkFile.absolutePath, item.name) }
+                    })
                 }
                 add(SheetAction("Rename", Icons.Rounded.DriveFileRenameOutline) { renameFor = item })
                 add(SheetAction("Move to folder", Icons.Rounded.DriveFileMove) {

@@ -35,8 +35,24 @@ data class StorageItem(
     val isAudio: Boolean
         get() = !isDirectory && category == FileCategory.AUDIO
 
+    val isApk: Boolean
+        get() = !isDirectory && (extension.equals("apk", true) || mimeType == "application/vnd.android.package-archive")
+
+    val isHtml: Boolean
+        get() = !isDirectory && (extension.lowercase() in HTML_EXTENSIONS || mimeType == "text/html" || mimeType == "image/svg+xml")
+
+    val isMarkdown: Boolean
+        get() = !isDirectory && (extension.lowercase() in MARKDOWN_EXTENSIONS || mimeType == "text/markdown")
+
     val isCodeOrText: Boolean
-        get() = !isDirectory && (extension.lowercase() in CODE_EXTENSIONS || mimeType.startsWith("text/"))
+        get() = !isDirectory && (
+            extension.lowercase() in CODE_EXTENSIONS ||
+                mimeType.startsWith("text/") ||
+                mimeType == "application/json" ||
+                mimeType == "application/xml" ||
+                mimeType == "application/javascript" ||
+                mimeType == "image/svg+xml"
+            )
 
     val displayFolder: String
         get() {
@@ -49,11 +65,20 @@ data class StorageItem(
         val AUDIO_EXTENSIONS = setOf(
             "mp3", "wav", "flac", "aac", "ogg", "m4a", "opus", "wma", "amr", "m4b", "mid", "midi"
         )
+        val VIDEO_EXTENSIONS = setOf(
+            "mp4", "mkv", "webm", "avi", "mov", "3gp", "flv", "m4v", "ts"
+        )
+        val HTML_EXTENSIONS = setOf("html", "htm", "xhtml", "svg")
+        val MARKDOWN_EXTENSIONS = setOf("md", "markdown", "mdown", "mkd")
         val CODE_EXTENSIONS = setOf(
-            "kt", "kts", "java", "py", "js", "jsx", "ts", "tsx", "html", "htm", "css", "scss",
-            "xml", "json", "yaml", "yml", "toml", "md", "sh", "bash", "c", "cpp", "h", "hpp",
-            "go", "rs", "rb", "php", "sql", "gradle", "properties", "env", "ini", "cfg", "log",
-            "txt", "csv"
+            "kt", "kts", "java", "py", "js", "mjs", "cjs", "jsx", "ts", "tsx",
+            "html", "htm", "xhtml", "svg", "css", "scss", "sass", "less",
+            "xml", "json", "jsonc", "yaml", "yml", "toml",
+            "md", "markdown", "mdown", "mkd",
+            "sh", "bash", "zsh", "bat", "ps1",
+            "c", "cpp", "cc", "h", "hpp",
+            "go", "rs", "rb", "php", "sql", "dart", "swift", "r", "vue", "svelte",
+            "gradle", "properties", "env", "ini", "cfg", "conf", "log", "txt", "csv"
         )
 
         fun defaultCapabilities(provider: StorageProviderType, isDirectory: Boolean): Set<FileCapability> {

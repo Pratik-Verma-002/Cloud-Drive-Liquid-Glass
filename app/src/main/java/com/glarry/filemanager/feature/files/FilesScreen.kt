@@ -114,6 +114,7 @@ fun FilesScreen(
     onOpenMedia: (List<StorageItem>, Int) -> Unit = { _, _ -> },
     onOpenAudio: (List<StorageItem>, StorageItem) -> Unit = { _, _ -> },
     onOpenCode: (String, String) -> Unit = { _, _ -> },
+    onOpenApk: (String, String) -> Unit = { _, _ -> },
     onOpenTransfers: () -> Unit = {},
     onOpenTrash: () -> Unit = {}
 ) {
@@ -142,6 +143,10 @@ fun FilesScreen(
                 viewModel.recordOpened(item)
                 val tracks = viewModel.uiState.value.filteredItems.filter { it.isAudio }
                 onOpenAudio(tracks.ifEmpty { listOf(item) }, item)
+            }
+            item.isApk -> {
+                viewModel.recordOpened(item)
+                onOpenApk(item.path, item.name)
             }
             item.isCodeOrText -> {
                 viewModel.recordOpened(item)

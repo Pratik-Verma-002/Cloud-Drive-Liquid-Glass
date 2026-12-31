@@ -79,7 +79,11 @@ private fun AppIcon(entry: AppEntry, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun AppsScreen(viewModel: AppsViewModel, onBack: () -> Unit) {
+fun AppsScreen(
+    viewModel: AppsViewModel,
+    onBack: () -> Unit,
+    onOpenApk: (String, String) -> Unit = { _, _ -> }
+) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
     val snackbar = remember { SnackbarHostState() }
@@ -166,7 +170,17 @@ fun AppsScreen(viewModel: AppsViewModel, onBack: () -> Unit) {
                         contentPadding = PaddingValues(top = 6.dp, bottom = bottomInset)
                     ) {
                         items(list, key = { it.key }, contentType = { "app" }) { app ->
-                            AppRow(app, onClick = { actionsFor = app }, modifier = Modifier.animateItem())
+                            AppRow(
+                                app,
+                                onClick = {
+                                    if (app.source == AppSource.APK_FILE && (app.apkPath != null || app.apkUri != null)) {
+                                        onOpenApk(app.apkPath ?: app.apkUri!!, app.label)
+                                    } else {
+                                        actionsFor = app
+                                    }
+                                },
+                                modifier = Modifier.animateItem()
+                            )
                         }
                     }
                 }
@@ -189,9 +203,9 @@ fun AppsScreen(viewModel: AppsViewModel, onBack: () -> Unit) {
                         else -> "Install"
                     }
                     add(SheetAction(label, Icons.Rounded.InstallMobile) {
-                        when {
-                            app.apkPath != null -> FileActions.installApk(context, File(app.apkPath))
-                            app.apkUri != null -> FileActions.installApkUri(context, android.net.Uri.parse(app.apkUri))
+                        val target = app.apkPath ?: app.apkUri
+                        if (target != null) {
+                            onOpenApk(target, app.label)
                         }
                     })
                     add(SheetAction("Share APK", Icons.Rounded.Share) {

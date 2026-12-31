@@ -481,8 +481,8 @@ class DrivesViewModel(application: Application) : AndroidViewModel(application) 
         _uiState.update { it.copy(message = "Download queued – follow it in the Transfer Center") }
     }
 
-    /** Downloads an APK to the app cache, then hands it to Android's installer. */
-    fun installApk(item: StorageItem) {
+    /** Downloads an APK to the app cache, then hands it to the built-in installer (or system fallback). */
+    fun installApk(item: StorageItem, onOpenApk: ((File) -> Unit)? = null) {
         val email = item.accountId ?: return
         viewModelScope.launch {
             _uiState.update { it.copy(busyLabel = "Downloading ${item.name}…") }
@@ -490,7 +490,8 @@ class DrivesViewModel(application: Application) : AndroidViewModel(application) 
             val result = provider.download(email, item, dir)
             _uiState.update { it.copy(busyLabel = null) }
             result.onSuccess { file ->
-                FileActions.installApk(getApplication(), file)
+                if (onOpenApk != null) onOpenApk(file)
+                else FileActions.installApk(getApplication(), file)
             }.onFailure { e ->
                 _uiState.update { it.copy(message = DriveAuth.friendlyMessage(e)) }
             }

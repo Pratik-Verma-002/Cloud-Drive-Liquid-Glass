@@ -89,6 +89,7 @@ import com.glarry.filemanager.domain.model.MediaEntry
 import com.glarry.filemanager.domain.model.StorageItem
 import com.glarry.filemanager.domain.model.StorageProviderType
 import com.glarry.filemanager.domain.model.toMediaEntry
+import com.glarry.filemanager.feature.apps.ApkInstallerDialog
 import com.glarry.filemanager.feature.apps.AppsScreen
 import com.glarry.filemanager.feature.apps.AppsViewModel
 import com.glarry.filemanager.feature.category.AudioPlayerDialog
@@ -140,6 +141,7 @@ class MainActivity : ComponentActivity() {
 private data class ViewerRequest(val items: List<MediaEntry>, val index: Int)
 private data class AudioRequest(val tracks: List<StorageItem>, val initial: StorageItem)
 private data class CodeRequest(val pathOrUri: String, val name: String?)
+private data class ApkRequest(val pathOrUri: String, val name: String?)
 
 private const val OVERLAY_APPS = "apps"
 private const val OVERLAY_CATEGORY = "category:"
@@ -158,6 +160,7 @@ fun MainAppScreen() {
     var viewer by remember { mutableStateOf<ViewerRequest?>(null) }
     var audioRequest by remember { mutableStateOf<AudioRequest?>(null) }
     var codeRequest by remember { mutableStateOf<CodeRequest?>(null) }
+    var apkRequest by remember { mutableStateOf<ApkRequest?>(null) }
 
     val mediaTrashLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -278,25 +281,38 @@ fun MainAppScreen() {
         if (path.startsWith("content://", ignoreCase = true)) {
             val uri = Uri.parse(path)
             val mime = runCatching { context.contentResolver.getType(uri) }.getOrNull() ?: "*/*"
-            if (mime.startsWith("audio/")) {
-                val item = StorageItem(
-                    id = "uri_${uri.hashCode()}",
-                    provider = StorageProviderType.LOCAL,
-                    name = uri.lastPathSegment?.substringAfterLast('/') ?: "Audio",
-                    path = path,
-                    uriString = path,
-                    mimeType = mime,
-                    extension = "",
-                    size = 0L,
-                    modifiedAt = System.currentTimeMillis(),
-                    isDirectory = false,
-                    category = FileCategory.AUDIO
-                )
-                audioRequest = AudioRequest(listOf(item), item)
-            } else if (mime.startsWith("text/")) {
-                codeRequest = CodeRequest(path, uri.lastPathSegment?.substringAfterLast('/'))
-            } else {
-                FileActions.openUri(context, uri, mime)
+            val name = uri.lastPathSegment?.substringAfterLast('/')
+            val ext = name?.substringAfterLast('.', "")?.lowercase().orEmpty()
+            when {
+                mime == "application/vnd.android.package-archive" || ext == "apk" -> {
+                    apkRequest = ApkRequest(path, name)
+                }
+                mime.startsWith("image/") && mime != "image/svg+xml" -> {
+                    viewer = ViewerRequest(listOf(MediaEntry(path, name ?: "Image", false, localUri = path)), 0)
+                }
+                mime.startsWith("video/") -> {
+                    viewer = ViewerRequest(listOf(MediaEntry(path, name ?: "Video", true, localUri = path)), 0)
+                }
+                mime.startsWith("audio/") -> {
+                    val item = StorageItem(
+                        id = "uri_${uri.hashCode()}",
+                        provider = StorageProviderType.LOCAL,
+                        name = name ?: "Audio",
+                        path = path,
+                        uriString = path,
+                        mimeType = mime,
+                        extension = ext,
+                        size = 0L,
+                        modifiedAt = System.currentTimeMillis(),
+                        isDirectory = false,
+                        category = FileCategory.AUDIO
+                    )
+                    audioRequest = AudioRequest(listOf(item), item)
+                }
+                mime.startsWith("text/") || mime in setOf("application/json", "application/xml", "application/javascript", "image/svg+xml") || ext in StorageItem.CODE_EXTENSIONS -> {
+                    codeRequest = CodeRequest(path, name)
+                }
+                else -> FileActions.openUri(context, uri, mime)
             }
             return
         }
@@ -307,9 +323,15 @@ fun MainAppScreen() {
         }
         val ext = file.extension.lowercase()
         when {
+            ext == "apk" -> {
+                apkRequest = ApkRequest(file.absolutePath, file.name)
+            }
             ext in setOf("jpg", "jpeg", "png", "webp", "gif", "bmp", "heic", "heif") ->
                 viewer = ViewerRequest(listOf(MediaEntry(path, file.name, false, localPath = path, size = file.length(), modifiedAt = file.lastModified())), 0)
-            ext in setOf("mp4", "mkv", "webm", "3gp", "mov", "avi") ->
+            ext in StorageItem.CODE_EXTENSIONS -> {
+                codeRequest = CodeRequest(file.absolutePath, file.name)
+            }
+            ext in StorageItem.VIDEO_EXTENSIONS ->
                 viewer = ViewerRequest(listOf(MediaEntry(path, file.name, true, localPath = path, size = file.length(), modifiedAt = file.lastModified())), 0)
             ext in StorageItem.AUDIO_EXTENSIONS -> {
                 val item = StorageItem(
@@ -326,9 +348,6 @@ fun MainAppScreen() {
                     category = FileCategory.AUDIO
                 )
                 audioRequest = AudioRequest(listOf(item), item)
-            }
-            ext in StorageItem.CODE_EXTENSIONS -> {
-                codeRequest = CodeRequest(file.absolutePath, file.name)
             }
             else -> FileActions.open(context, file)
         }
@@ -429,6 +448,7 @@ fun MainAppScreen() {
                                 onOpenMedia = { items, i -> openMedia(items, i) },
                                 onOpenAudio = { tracks, initial -> audioRequest = AudioRequest(tracks, initial) },
                                 onOpenCode = { path, name -> codeRequest = CodeRequest(path, name) },
+                                onOpenApk = { path, name -> apkRequest = ApkRequest(path, name) },
                                 onOpenTransfers = { utilityOverlay = OVERLAY_TRANSFERS },
                                 onOpenTrash = { utilityOverlay = OVERLAY_TRASH }
                             )
@@ -437,7 +457,9 @@ fun MainAppScreen() {
                                 viewModel = drivesVm,
                                 onOpenMedia = { items, i -> openMedia(items, i) },
                                 onOpenTransfers = { utilityOverlay = OVERLAY_TRANSFERS },
-                                onOpenAudio = { tracks, initial -> audioRequest = AudioRequest(tracks, initial) }
+                                onOpenAudio = { tracks, initial -> audioRequest = AudioRequest(tracks, initial) },
+                                onOpenFile = { openPath(it) },
+                                onOpenApk = { path, name -> apkRequest = ApkRequest(path, name) }
                             )
 
                             NavRoute.Projects.route -> {
@@ -473,13 +495,24 @@ fun MainAppScreen() {
                     Box(Modifier.fillMaxSize()) {
                         LiquidAmbientBackground()
                         when {
-                            key == OVERLAY_APPS -> AppsScreen(viewModel = appsVm, onBack = { overlay = null })
+                            key == OVERLAY_APPS -> AppsScreen(
+                                viewModel = appsVm,
+                                onBack = { overlay = null },
+                                onOpenApk = { path, name -> apkRequest = ApkRequest(path, name) }
+                            )
                             key != null && key.startsWith(OVERLAY_CATEGORY) -> {
                                 val cat = runCatching {
                                     FileCategory.valueOf(key.removePrefix(OVERLAY_CATEGORY))
                                 }.getOrNull()
                                 if (cat != null) {
-                                    CategoryScreen(category = cat, viewModel = categoryVm, onBack = { overlay = null })
+                                    CategoryScreen(
+                                        category = cat,
+                                        viewModel = categoryVm,
+                                        onBack = { overlay = null },
+                                        onOpenMedia = { items, i -> openMedia(items, i) },
+                                        onOpenCode = { path, name -> codeRequest = CodeRequest(path, name) },
+                                        onOpenApk = { path, name -> apkRequest = ApkRequest(path, name) }
+                                    )
                                 }
                             }
                         }
@@ -554,6 +587,14 @@ fun MainAppScreen() {
             pathOrUri = req.pathOrUri,
             displayName = req.name,
             onClose = { codeRequest = null }
+        )
+    }
+
+    apkRequest?.let { req ->
+        ApkInstallerDialog(
+            pathOrUri = req.pathOrUri,
+            displayName = req.name,
+            onDismiss = { apkRequest = null }
         )
     }
 }

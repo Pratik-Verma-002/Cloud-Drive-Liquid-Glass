@@ -35,7 +35,10 @@ import com.glarry.filemanager.domain.model.StorageItem
 fun CategoryScreen(
     category: FileCategory,
     viewModel: CategoryViewModel,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    onOpenMedia: (List<StorageItem>, Int) -> Unit = { _, _ -> },
+    onOpenCode: (String, String) -> Unit = { _, _ -> },
+    onOpenApk: (String, String) -> Unit = { _, _ -> }
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
@@ -166,6 +169,12 @@ fun CategoryScreen(
                                         state.isSelectionMode -> viewModel.toggle(item.id)
                                         category == FileCategory.ARCHIVES -> viewModel.inspect(item)
                                         category == FileCategory.AUDIO -> playingTrack = item
+                                        item.category == FileCategory.IMAGES || item.category == FileCategory.VIDEOS -> {
+                                            val media = state.visible.filter { it.category == FileCategory.IMAGES || it.category == FileCategory.VIDEOS }
+                                            onOpenMedia(media.ifEmpty { listOf(item) }, media.indexOfFirst { it.id == item.id }.coerceAtLeast(0))
+                                        }
+                                        item.isApk -> onOpenApk(item.path, item.name)
+                                        item.isCodeOrText -> onOpenCode(item.path, item.name)
                                         else -> FileActions.openItem(context, item)
                                     }
                                 },
@@ -193,9 +202,17 @@ fun CategoryScreen(
             subtitle = Formatters.formatFileSize(item.size),
             actions = buildList {
                 add(SheetAction("Open", Icons.AutoMirrored.Rounded.OpenInNew) {
-                    if (category == FileCategory.ARCHIVES) viewModel.inspect(item)
-                    else if (category == FileCategory.AUDIO) playingTrack = item
-                    else FileActions.openItem(context, item)
+                    when {
+                        category == FileCategory.ARCHIVES -> viewModel.inspect(item)
+                        category == FileCategory.AUDIO -> playingTrack = item
+                        item.category == FileCategory.IMAGES || item.category == FileCategory.VIDEOS -> {
+                            val media = state.visible.filter { it.category == FileCategory.IMAGES || it.category == FileCategory.VIDEOS }
+                            onOpenMedia(media.ifEmpty { listOf(item) }, media.indexOfFirst { it.id == item.id }.coerceAtLeast(0))
+                        }
+                        item.isApk -> onOpenApk(item.path, item.name)
+                        item.isCodeOrText -> onOpenCode(item.path, item.name)
+                        else -> FileActions.openItem(context, item)
+                    }
                 })
                 add(SheetAction("Share", Icons.Rounded.Share) { FileActions.shareItems(context, listOf(item)) })
                 add(SheetAction("Details", Icons.Rounded.Info) { detailsFor = item })
