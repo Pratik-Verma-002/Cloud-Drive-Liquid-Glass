@@ -106,7 +106,7 @@ fun OnboardingScreen(
             onClick = onGetStarted,
             primary = true,
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(vertical = 15.dp)
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 15.dp)
         )
         Spacer(Modifier.height(10.dp))
         LiquidGlassPillButton(
@@ -115,7 +115,7 @@ fun OnboardingScreen(
             primary = false,
             icon = Icons.Rounded.Cloud,
             modifier = Modifier.fillMaxWidth(),
-            contentPadding = PaddingValues(vertical = 14.dp)
+            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 14.dp)
         )
 
         Spacer(Modifier.height(18.dp))

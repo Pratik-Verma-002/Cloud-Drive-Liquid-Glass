@@ -16,6 +16,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -34,6 +35,7 @@ import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -41,21 +43,35 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.glarry.filemanager.core.design.LocalGlarryPalette
+import kotlin.math.roundToInt
 
 /**
  * Holds a live GPU-recorded backdrop layer so floating Liquid Glass chrome
- * (water-style navigation dock, top capsules, floating buttons, overlays)
+ * outside [liquidBackdropSource] (such as the water-style navigation dock)
  * can sample, blur, and refract the real scrolling content behind it.
+ *
+ * Uses plain (non-snapshot) fields so recording inside drawWithContent never
+ * triggers snapshot mutations or recomposition loops during the draw phase.
  */
 @Stable
 class LiquidBackdropState internal constructor(
     val graphicsLayer: GraphicsLayer
 ) {
-    var rootOffset by mutableStateOf(Offset.Zero)
+    var rootOffset: Offset = Offset.Zero
         internal set
-    var isRecorded by mutableStateOf(false)
+    var isRecorded: Boolean = false
+        internal set
+    var isRecording: Boolean = false
+        internal set
+    var recordedWidth: Int = 0
+        internal set
+    var recordedHeight: Int = 0
+        internal set
+    var disabled: Boolean = false
         internal set
 }
+
+private class OffsetHolder(var value: Offset = Offset.Zero)
 
 @Composable
 fun rememberLiquidBackdropState(): LiquidBackdropState {
@@ -68,20 +84,51 @@ val LocalLiquidBackdrop = compositionLocalOf<LiquidBackdropState?> { null }
 
 /**
  * Marks a container as the live sampling source for floating Liquid Glass elements.
- * Never place a glass element that samples [state] as a descendant of this modifier.
+ * Never place a glass element that samples [state] as a descendant of this modifier;
+ * callers should also provide `LocalLiquidBackdrop provides null` for descendants.
  */
 fun Modifier.liquidBackdropSource(state: LiquidBackdropState): Modifier = this
     .onGloballyPositioned { coords ->
-        state.rootOffset = coords.positionInRoot()
+        if (coords.isAttached) {
+            state.rootOffset = coords.positionInRoot()
+        }
     }
     .drawWithContent {
-        if (size.width > 0f && size.height > 0f) {
+        val hwAccel = runCatching { drawContext.canvas.nativeCanvas.isHardwareAccelerated }.getOrDefault(false)
+        if (!hwAccel || state.disabled || state.isRecording || size.width < 2f || size.height < 2f) {
+            drawContent()
+            return@drawWithContent
+        }
+
+        state.isRecording = true
+        val recordedOk = try {
             state.graphicsLayer.record {
                 this@drawWithContent.drawContent()
             }
+            state.recordedWidth = size.width.toInt()
+            state.recordedHeight = size.height.toInt()
             state.isRecorded = true
+            true
+        } catch (_: Throwable) {
+            state.disabled = true
+            state.isRecorded = false
+            false
+        } finally {
+            state.isRecording = false
         }
-        drawLayer(state.graphicsLayer)
+
+        if (!recordedOk) {
+            drawContent()
+            return@drawWithContent
+        }
+
+        try {
+            drawLayer(state.graphicsLayer)
+        } catch (_: Throwable) {
+            state.disabled = true
+            state.isRecorded = false
+            drawContent()
+        }
     }
 
 /**
@@ -102,7 +149,9 @@ float sdRoundedBox(float2 p, float2 b, float r) {
 }
 
 half4 main(float2 fragCoord) {
-    float2 halfSize = max(resolution * 0.5, float2(1.0));
+    float2 safeRes = max(resolution, float2(4.0));
+    float2 maxUv = max(safeRes - float2(1.0), float2(1.0));
+    float2 halfSize = safeRes * 0.5;
     float safeR = min(cornerRadius, min(halfSize.x, halfSize.y));
     float2 p = fragCoord - halfSize;
 
@@ -110,7 +159,7 @@ half4 main(float2 fragCoord) {
     // Normalized depth inside the glass edge (0 at boundary, 1 deep inside)
     float edgeBand = clamp(max(min(halfSize.x, halfSize.y) * 0.55, 18.0), 18.0, 56.0);
     float inner = clamp(-d / edgeBand, 0.0, 1.0);
-    float bezel = pow(1.0 - inner, 2.4);
+    float bezel = pow(max(1.0 - inner, 0.0001), 2.4);
 
     // Analytic outward normal direction for curved glass lens distortion
     float2 eps = float2(1.5, 0.0);
@@ -120,19 +169,19 @@ half4 main(float2 fragCoord) {
 
     // Bend sampled UV gently along the curved bezel (Snell-inspired liquid magnification)
     float2 refractOffset = -normal * (bezel * refractionStrength);
-    float2 baseUv = clamp(fragCoord + refractOffset, float2(1.0), resolution - float2(1.0));
+    float2 baseUv = clamp(fragCoord + refractOffset, float2(1.0), maxUv);
 
     // Subtle prism chromatic dispersion right on the curved edge
     float2 disp = normal * (bezel * chromaticAmount);
-    half4 cR = content.eval(clamp(baseUv + disp, float2(1.0), resolution - float2(1.0)));
+    half4 cR = content.eval(clamp(baseUv + disp, float2(1.0), maxUv));
     half4 cG = content.eval(baseUv);
-    half4 cB = content.eval(clamp(baseUv - disp, float2(1.0), resolution - float2(1.0)));
+    half4 cB = content.eval(clamp(baseUv - disp, float2(1.0), maxUv));
     half4 color = half4(cR.r, cG.g, cB.b, cG.a);
 
     // Diagonal directional specular glint along upper-left & subtle lower-right catchlight
     float2 lightDir = normalize(float2(-0.68, -0.73));
-    float specTop = pow(clamp(dot(normal, lightDir), 0.0, 1.0), 2.5);
-    float specBottom = pow(clamp(dot(normal, -lightDir), 0.0, 1.0), 3.0) * 0.55;
+    float specTop = pow(max(clamp(dot(normal, lightDir), 0.0, 1.0), 0.0001), 2.5);
+    float specBottom = pow(max(clamp(dot(normal, -lightDir), 0.0, 1.0), 0.0001), 3.0) * 0.55;
     float edgeMask = smoothstep(2.0, -3.5, d) * smoothstep(-10.0, -1.0, d);
     float fresnel = (specTop + specBottom) * bezel * rimHighlight + edgeMask * 0.22 * rimHighlight;
 
@@ -195,7 +244,8 @@ fun LiquidGlassSurface(
         LiquidGlassPreset.Pill -> 2.dp
         LiquidGlassPreset.Accent -> 10.dp
     },
-    useLiveBackdrop: Boolean = preset == LiquidGlassPreset.Dock || preset == LiquidGlassPreset.Chrome,
+    useLiveBackdrop: Boolean = preset == LiquidGlassPreset.Dock,
+    contentAlignment: Alignment = Alignment.TopStart,
     content: @Composable BoxScope.() -> Unit
 ) {
     val palette = LocalGlarryPalette.current
@@ -203,12 +253,12 @@ fun LiquidGlassSurface(
     val density = LocalDensity.current
     val backdrop = if (useLiveBackdrop) LocalLiquidBackdrop.current else null
 
-    var glassRootOffset by remember { mutableStateOf(Offset.Zero) }
+    val glassRootOffset = remember { OffsetHolder() }
     var glassSize by remember { mutableStateOf(Size.Zero) }
 
     val baseTint = tintOverride ?: when (preset) {
         LiquidGlassPreset.Dock -> if (isDark) Color(0xFF0E1A30).copy(alpha = 0.62f) else Color(0xFFFFFFFF).copy(alpha = 0.66f)
-        LiquidGlassPreset.Chrome -> if (isDark) Color(0xFF101D34).copy(alpha = 0.56f) else Color(0xFFFFFFFF).copy(alpha = 0.64f)
+        LiquidGlassPreset.Chrome -> if (isDark) Color(0xFF101D34).copy(alpha = 0.72f) else Color(0xFFFFFFFF).copy(alpha = 0.78f)
         LiquidGlassPreset.Modal -> if (isDark) Color(0xFF0C1628).copy(alpha = 0.88f) else Color(0xFFF6FAFF).copy(alpha = 0.90f)
         LiquidGlassPreset.Card -> palette.glassSurface
         LiquidGlassPreset.Pill -> palette.glassSurfaceElevated
@@ -277,22 +327,25 @@ fun LiquidGlassSurface(
 
     val spotShadow = if (isDark) Color.Black.copy(alpha = 0.65f) else Color(0xFF0055CC).copy(alpha = 0.16f)
 
-    // Build GPU RenderEffect safely once per size/radius change
-    val blurPx = with(density) { blurRadius.toPx() }
+    // Build GPU RenderEffect safely once per quantized size/radius change
+    val blurPx = with(density) { blurRadius.toPx() }.coerceIn(0f, 120f)
     val cornerPx = with(density) { cornerRadius.toPx() }
-    val renderEffect = remember(blurPx, cornerPx, glassSize, preset, isDark) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || blurPx <= 0f) {
+    val renderEffect = remember(blurPx, cornerPx, glassSize, preset, isDark, useLiveBackdrop) {
+        if (!useLiveBackdrop || Build.VERSION.SDK_INT < Build.VERSION_CODES.S || blurPx <= 0.5f) {
             null
         } else {
             runCatching {
                 val blur = AndroidRenderEffect.createBlurEffect(blurPx, blurPx, Shader.TileMode.CLAMP)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    glassSize.width >= 8f && glassSize.height >= 8f &&
+                    glassSize.width >= 16f && glassSize.height >= 16f &&
                     (preset == LiquidGlassPreset.Dock || preset == LiquidGlassPreset.Chrome)
                 ) {
                     val shader = RuntimeShader(LIQUID_LENS_AGSL).apply {
                         setFloatUniform("resolution", glassSize.width, glassSize.height)
-                        setFloatUniform("cornerRadius", cornerPx.coerceAtMost(minOf(glassSize.width, glassSize.height) * 0.5f))
+                        setFloatUniform(
+                            "cornerRadius",
+                            cornerPx.coerceIn(0f, minOf(glassSize.width, glassSize.height) * 0.5f)
+                        )
                         setFloatUniform("refractionStrength", if (preset == LiquidGlassPreset.Dock) 11.5f else 6.5f)
                         setFloatUniform("chromaticAmount", if (preset == LiquidGlassPreset.Dock) 2.2f else 1.1f)
                         setFloatUniform("rimHighlight", if (isDark) 0.95f else 0.72f)
@@ -309,8 +362,16 @@ fun LiquidGlassSurface(
     Box(
         modifier = modifier
             .onGloballyPositioned { coords ->
-                glassRootOffset = coords.positionInRoot()
-                glassSize = Size(coords.size.width.toFloat(), coords.size.height.toFloat())
+                if (!coords.isAttached) return@onGloballyPositioned
+                glassRootOffset.value = coords.positionInRoot()
+                if (useLiveBackdrop) {
+                    val qW = ((coords.size.width / 8f).roundToInt() * 8f).coerceAtLeast(0f)
+                    val qH = ((coords.size.height / 8f).roundToInt() * 8f).coerceAtLeast(0f)
+                    val quantized = Size(qW, qH)
+                    if (quantized != glassSize) {
+                        glassSize = quantized
+                    }
+                }
             }
             .then(
                 if (shadowElevation > 0.dp) {
@@ -323,10 +384,11 @@ fun LiquidGlassSurface(
                     )
                 } else Modifier
             )
-            .clip(shape)
+            .clip(shape),
+        contentAlignment = contentAlignment
     ) {
-        // Layer 1: Live refracted & blurred backdrop sampling
-        if (backdrop != null && backdrop.isRecorded) {
+        // Layer 1: Live refracted & blurred backdrop sampling (only for floating glass outside source)
+        if (backdrop != null) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
@@ -338,10 +400,24 @@ fun LiquidGlassSurface(
                         this.shape = shape
                     }
                     .drawBehind {
-                        val relX = backdrop.rootOffset.x - glassRootOffset.x
-                        val relY = backdrop.rootOffset.y - glassRootOffset.y
+                        if (backdrop.disabled ||
+                            !backdrop.isRecorded ||
+                            backdrop.isRecording ||
+                            backdrop.recordedWidth <= 0 ||
+                            backdrop.recordedHeight <= 0
+                        ) return@drawBehind
+                        val hwAccel = runCatching { drawContext.canvas.nativeCanvas.isHardwareAccelerated }.getOrDefault(false)
+                        if (!hwAccel) return@drawBehind
+
+                        val relX = backdrop.rootOffset.x - glassRootOffset.value.x
+                        val relY = backdrop.rootOffset.y - glassRootOffset.value.y
                         translate(left = relX, top = relY) {
-                            runCatching { drawLayer(backdrop.graphicsLayer) }
+                            try {
+                                drawLayer(backdrop.graphicsLayer)
+                            } catch (_: Throwable) {
+                                backdrop.disabled = true
+                                backdrop.isRecorded = false
+                            }
                         }
                     }
             )

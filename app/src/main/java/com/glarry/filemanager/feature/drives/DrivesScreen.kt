@@ -852,10 +852,11 @@ private fun SignInHero(isSigningIn: Boolean, onSignIn: () -> Unit) {
                     shape = RoundedCornerShape(999.dp),
                     cornerRadius = 999.dp,
                     preset = LiquidGlassPreset.Accent,
-                    useLiveBackdrop = false
+                    useLiveBackdrop = false,
+                    contentAlignment = Alignment.Center
                 ) {
                     Row(
-                        Modifier.fillMaxWidth().padding(vertical = 15.dp),
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 15.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {

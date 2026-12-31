@@ -32,6 +32,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -82,8 +84,10 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -350,6 +354,7 @@ fun LiquidWaterNavBar(
                     .pointerInput(items) {
                         detectHorizontalDragGestures(
                             onDragStart = { offset ->
+                                if (size.width <= 0) return@detectHorizontalDragGestures
                                 isDragging = true
                                 val tabW = size.width.toFloat() / count
                                 val raw = ((offset.x - tabW * 0.5f) / tabW).coerceIn(0f, (count - 1).toFloat())
@@ -383,6 +388,7 @@ fun LiquidWaterNavBar(
                                 }
                             },
                             onHorizontalDrag = { change, dragAmount ->
+                                if (size.width <= 0) return@detectHorizontalDragGestures
                                 change.consume()
                                 val tabW = size.width.toFloat() / count
                                 val next = (dropletPos.value + dragAmount / tabW)
@@ -398,10 +404,10 @@ fun LiquidWaterNavBar(
                         )
                     }
             ) {
-                val trackWidthPx = with(density) { maxWidth.toPx() }
-                val tabWidthDp = maxWidth / count
+                val trackWidthPx = with(density) { maxWidth.toPx() }.coerceAtLeast(1f)
+                val tabWidthDp = (maxWidth / count).coerceAtLeast(1.dp)
                 val tabWidthPx = trackWidthPx / count
-                val dropletHeight = maxHeight - 2.dp
+                val dropletHeight = (maxHeight - 2.dp).coerceAtLeast(1.dp)
                 val isCompact = maxWidth < 330.dp
 
                 // Sliding water-droplet glass lens indicator
@@ -435,8 +441,9 @@ fun LiquidWaterNavBar(
                 Box(
                     modifier = Modifier
                         .offset {
+                            val offsetX = dropletPos.value * tabWidthPx
                             IntOffset(
-                                x = (dropletPos.value * tabWidthPx).roundToInt(),
+                                x = if (offsetX.isFinite()) offsetX.roundToInt() else 0,
                                 y = 0
                             )
                         }
@@ -583,13 +590,16 @@ fun LiquidGlassSegmentedTabs(
         ) {
             val density = LocalDensity.current
             val trackPx = with(density) { maxWidth.toPx() }
-            val segW = maxWidth / count
+            val segW = (maxWidth / count).coerceAtLeast(1.dp)
             val segPx = trackPx / count
 
             // Active water pill
             Box(
                 modifier = Modifier
-                    .offset { IntOffset((slidePos * segPx).roundToInt(), 0) }
+                    .offset {
+                        val x = slidePos * segPx
+                        IntOffset(if (x.isFinite()) x.roundToInt() else 0, 0)
+                    }
                     .width(segW)
                     .fillMaxHeight()
                     .shadow(
@@ -692,7 +702,7 @@ fun LiquidGlassTopBar(
             preset = LiquidGlassPreset.Chrome,
             blurRadius = 20.dp,
             shadowElevation = if (palette.isDark) 10.dp else 6.dp,
-            useLiveBackdrop = true
+            useLiveBackdrop = false
         ) {
             Column(modifier = Modifier.fillMaxWidth()) {
                 Row(
@@ -778,7 +788,8 @@ fun LiquidGlassIconButton(
         cornerRadius = size / 2,
         preset = if (accented) LiquidGlassPreset.Accent else LiquidGlassPreset.Pill,
         shadowElevation = if (accented) 8.dp else 2.dp,
-        useLiveBackdrop = false
+        useLiveBackdrop = false,
+        contentAlignment = Alignment.Center
     ) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
@@ -803,6 +814,15 @@ fun LiquidGlassPillButton(
     contentPadding: PaddingValues = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
 ) {
     val palette = LocalGlarryPalette.current
+    val layoutDirection = LocalLayoutDirection.current
+    val safeStart = contentPadding.calculateStartPadding(layoutDirection).let { if (it < 12.dp) 20.dp else it }
+    val safeEnd = contentPadding.calculateEndPadding(layoutDirection).let { if (it < 12.dp) 20.dp else it }
+    val effectivePadding = PaddingValues(
+        start = safeStart,
+        end = safeEnd,
+        top = contentPadding.calculateTopPadding(),
+        bottom = contentPadding.calculateBottomPadding()
+    )
     val fg = when {
         !enabled -> palette.textTertiary
         primary -> Color.White
@@ -819,10 +839,11 @@ fun LiquidGlassPillButton(
         cornerRadius = 999.dp,
         preset = if (primary) LiquidGlassPreset.Accent else LiquidGlassPreset.Pill,
         shadowElevation = if (primary && enabled) 10.dp else 2.dp,
-        useLiveBackdrop = false
+        useLiveBackdrop = false,
+        contentAlignment = Alignment.Center
     ) {
         Row(
-            modifier = Modifier.padding(contentPadding),
+            modifier = Modifier.padding(effectivePadding),
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -835,6 +856,7 @@ fun LiquidGlassPillButton(
                 color = fg,
                 style = MaterialTheme.typography.titleSmall,
                 fontWeight = FontWeight.SemiBold,
+                textAlign = TextAlign.Center,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

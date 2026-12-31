@@ -417,7 +417,7 @@ fun ProjectsScreen(
                 shape = RoundedCornerShape(24.dp),
                 cornerRadius = 24.dp,
                 preset = LiquidGlassPreset.Chrome,
-                useLiveBackdrop = true
+                useLiveBackdrop = false
             ) {
                 Row(
                     Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),

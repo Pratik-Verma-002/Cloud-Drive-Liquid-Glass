@@ -219,13 +219,15 @@ fun MainAppScreen() {
         if (hasPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             !PermissionHelper.hasMediaPermissions(context)
         ) {
-            mediaPermissionLauncher.launch(
-                arrayOf(
-                    Manifest.permission.READ_MEDIA_IMAGES,
-                    Manifest.permission.READ_MEDIA_VIDEO,
-                    Manifest.permission.READ_MEDIA_AUDIO
+            runCatching {
+                mediaPermissionLauncher.launch(
+                    arrayOf(
+                        Manifest.permission.READ_MEDIA_IMAGES,
+                        Manifest.permission.READ_MEDIA_VIDEO,
+                        Manifest.permission.READ_MEDIA_AUDIO
+                    )
                 )
-            )
+            }
         }
     }
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
@@ -258,7 +260,7 @@ fun MainAppScreen() {
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
-            notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            runCatching { notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) }
         }
     }
 
@@ -372,9 +374,13 @@ fun MainAppScreen() {
                     .liquidBackdropSource(backdropState)
                     .nestedScroll(scrollController.nestedScrollConnection)
             ) {
-                LiquidAmbientBackground()
+                // Prevent any descendant (top bars, cards, overlays) from recursively sampling
+                // backdropState while it is being recorded. Only sibling chrome outside this Box
+                // (e.g. LiquidWaterNavBar) receives backdropState.
+                CompositionLocalProvider(LocalLiquidBackdrop provides null) {
+                    LiquidAmbientBackground()
 
-                AnimatedContent(
+                    AnimatedContent(
                     targetState = currentRoute,
                     transitionSpec = {
                         fadeIn(tween(180)) togetherWith fadeOut(tween(110))
@@ -500,6 +506,7 @@ fun MainAppScreen() {
                         }
                     }
                 }
+                }
             }
 
             // Floating water-style Liquid Glass navigation dock hovering OVER the live backdrop layer
@@ -602,7 +609,7 @@ private fun PermissionScreen(onAllow: () -> Unit, onSkip: () -> Unit) {
                     onClick = onAllow,
                     primary = true,
                     modifier = Modifier.fillMaxWidth(),
-                    contentPadding = PaddingValues(vertical = 15.dp)
+                    contentPadding = PaddingValues(horizontal = 24.dp, vertical = 15.dp)
                 )
                 Spacer(Modifier.height(6.dp))
                 TextButton(onClick = onSkip) { Text("Not now", color = TextSecondary) }
