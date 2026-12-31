@@ -583,7 +583,7 @@ private fun PermissionScreen(onAllow: () -> Unit, onSkip: () -> Unit) {
                 }
                 Spacer(Modifier.height(22.dp))
                 Text(
-                    "Let CLOUD see your files",
+                    "Let Cloud Drive see your files",
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     color = TextPrimary,
@@ -591,7 +591,7 @@ private fun PermissionScreen(onAllow: () -> Unit, onSkip: () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "To show and manage files on this device, CLOUD needs storage access. Local browsing stays on your device; uploads only go to the Google Drive account you select.",
+                    "To show and manage files on this device, Cloud Drive needs storage access. Local browsing stays on your device; uploads only go to the Google Drive account you select.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     textAlign = TextAlign.Center

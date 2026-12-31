@@ -160,7 +160,7 @@ fun ProjectsScreen(
                         state.projects.isEmpty() -> EmptyStateView(
                             icon = Icons.Rounded.Code,
                             title = "No code projects detected",
-                            message = "CLOUD automatically finds Android, Node.js, Python, Rust, and Go project roots.",
+                            message = "Cloud Drive automatically finds Android, Node.js, Python, Rust, and Go project roots.",
                             actionLabel = "Scan Storage",
                             onActionClick = { viewModel.loadProjects() }
                         )

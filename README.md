@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="assets/app_logo.png" width="128" height="128" alt="CLOUD Liquid Glass Logo" />
+  <img src="assets/app_logo.png" width="128" height="128" alt="Cloud Drive Liquid Glass Logo" />
 </p>
 
-<h1 align="center">CLOUD — Liquid Glass Edition</h1>
+<h1 align="center">Cloud Drive — Liquid Glass Edition</h1>
 
 <p align="center">
   Android File Manager &amp; Multi-Account Google Drive Studio redesigned with an iOS 26-inspired <strong>Liquid Glass</strong> design system, live GPU backdrop refraction, and a fluid water-style floating navigation dock.
@@ -14,15 +14,18 @@
 
 | Field | Value |
 | --- | --- |
-| **App Name** | `CLOUD` |
-| **Package Name (`applicationId`)** | `com.pratikverma.clouddrive` |
+| **App Name** | `Cloud Drive` |
+| **Package Name (`applicationId`)** | `app.clouddrive.cwp` |
 | **Internal Namespace** | `com.glarry.filemanager` |
 | **Version** | `1.0.0` (`versionCode = 1`) |
 | **Min / Target / Compile SDK** | `26` (Android 8.0+) / `36` / `36` |
-| **Debug APK SHA-1** | `3E:E6:4E:9A:29:E3:77:4A:01:32:40:C8:16:6E:D3:8B:33:6A:72:FF` |
-| **Debug APK SHA-256** | `D6:87:92:EE:D1:E0:E0:1E:D9:98:08:7D:4C:C4:C8:95:F9:D9:8B:45:7A:45:D5:D2:B8:86:21:F8:BA:4E:DE:89` |
+| **Release Keystore Path** | `jks/cloud-release.jks` *(keep repository private!)* |
+| **Release APK SHA-1** | `Pending CI verification (auto-updated by GitHub Actions)` |
+| **Release APK SHA-256** | `Pending CI verification (auto-updated by GitHub Actions)` |
+| **Local Debug APK SHA-1** | `3E:E6:4E:9A:29:E3:77:4A:01:32:40:C8:16:6E:D3:8B:33:6A:72:FF` |
+| **Local Debug APK SHA-256** | `D6:87:92:EE:D1:E0:E0:1E:D9:98:08:7D:4C:C4:C8:95:F9:D9:8B:45:7A:45:D5:D2:B8:86:21:F8:BA:4E:DE:89` |
 
-*(Update the Android OAuth client in Google Cloud Console with package name `com.pratikverma.clouddrive` and the SHA-1 fingerprint above to enable Google Drive sign-in.)*
+*(No `google-services.json`, API key, or client secret is embedded in the app. To enable Google Drive sign-in, create an Android OAuth 2.0 client in Google Cloud Console with package name `app.clouddrive.cwp` and the **Release APK SHA-1** above.)*
 
 ---
 
@@ -69,7 +72,7 @@ Inspired by Kotlin Multiplatform's [iOS 26 Liquid Glass navigation & Compose Liq
 
 # Install via ADB
 adb install -r app/build/outputs/apk/debug/app-debug.apk
-adb shell am start -n com.pratikverma.clouddrive/com.glarry.filemanager.MainActivity
+adb shell am start -n app.clouddrive.cwp/com.glarry.filemanager.MainActivity
 ```
 
 ---
@@ -79,28 +82,36 @@ adb shell am start -n com.pratikverma.clouddrive/com.glarry.filemanager.MainActi
 This repository includes [`.github/workflows/build-apk.yml`](.github/workflows/build-apk.yml):
 
 - Runs on every **push to `main`**, every **`v*` tag**, or manually via **Actions → Build APK & Publish Release → Run workflow**.
-- Runs `./gradlew testDebugUnitTest`, builds the APK, extracts **SHA-1** and **SHA-256** fingerprints with `apksigner`, uploads the APK artifact, and **automatically creates a GitHub Release with the APK attached** and fingerprints in the release notes.
+- Automatically uses **`jks/cloud-release.jks`** (or falls back to the `KEYSTORE_BASE64` secret if no `.jks` file is present in `jks/`).
+- Verifies `KEYSTORE_PASSWORD` and auto-detects the `PrivateKeyEntry` alias if `KEY_ALIAS` secret does not match.
+- Runs `./gradlew testDebugUnitTest`, builds both `debug` and signed `release` APKs, verifies the **release APK** with `apksigner` to extract **SHA-1** and **SHA-256**, automatically updates `README.md` on `main`, and publishes a **GitHub Release** with the APK and fingerprints attached.
 
-### Optional: Signed Release APKs in CI
+### Required GitHub Secret (when using `jks/cloud-release.jks`)
 
-Add these **Repository Secrets** under **Settings → Secrets and variables → Actions**:
-- `KEYSTORE_BASE64`: Base64-encoded `.jks` keystore (`base64 -w0 release.jks`)
-- `KEYSTORE_PASSWORD`: Keystore password
-- `KEY_ALIAS`: Key alias
-- `KEY_PASSWORD`: Key password
+Under **Settings → Secrets and variables → Actions**:
+- `KEYSTORE_PASSWORD`: Password of `jks/cloud-release.jks`
+- *(Optional)* `KEY_ALIAS`: Key alias (auto-detected if missing/mismatched)
+- *(Optional)* `KEY_PASSWORD`: Key password (defaults to `KEYSTORE_PASSWORD` if omitted)
+- *(Optional)* `KEYSTORE_BASE64`: Only needed if you remove `jks/cloud-release.jks` from the repo
 
-When set, the workflow automatically builds and attaches both the signed `release` APK and `debug` APK.
+> **Security Note:** Since `jks/cloud-release.jks` is stored inside the repository, keep this repository **Private**.
 
 ---
 
 ## Google Drive OAuth Setup
 
+No Drive API key, client secret, or `google-services.json` is needed in the app code. Google Play Services Auth matches your app's package name and signing SHA-1 directly:
+
 1. Create or open a project in [Google Cloud Console](https://console.cloud.google.com/) and enable **Google Drive API**.
-2. Configure **OAuth consent screen** with scope `https://www.googleapis.com/auth/drive`.
-3. Create **Credentials → OAuth client ID → Android**:
-   - **Package name:** `com.pratikverma.clouddrive`
-   - **SHA-1 fingerprint:** from the table above (or `apksigner verify --print-certs <apk>`).
+2. Configure **OAuth consent screen** (External) and add scope:
+   ```text
+   https://www.googleapis.com/auth/drive
+   ```
+   *(If in Testing mode, add your Google email under **Test users**.)*
+3. Create **Credentials → Create Credentials → OAuth client ID → Android**:
+   - **Package name:** `app.clouddrive.cwp`
+   - **SHA-1 certificate fingerprint:** the **Release APK SHA-1** from the table above or GitHub Release notes (and optionally add a second OAuth client for your debug SHA-1 if you test debug builds).
 
 ---
 
-*Based on [TechGpt-X/Cloud-Drive](https://github.com/TechGpt-X/Cloud-Drive), redesigned with Liquid Glass UI, new branding, new package ID, and automated CI releases.*
+*Based on [TechGpt-X/Cloud-Drive](https://github.com/TechGpt-X/Cloud-Drive), redesigned with Liquid Glass UI, custom logo, `Cloud Drive` branding (`app.clouddrive.cwp`), and automated signed CI releases.*

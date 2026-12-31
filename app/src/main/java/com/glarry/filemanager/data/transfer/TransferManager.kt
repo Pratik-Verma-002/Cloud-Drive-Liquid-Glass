@@ -82,7 +82,7 @@ class TransferManager(private val context: Context) {
         mimeType: String
     ): String {
         val id = UUID.randomUUID().toString()
-        val destination = File(FileActions.downloadsDir(), "CLOUD")
+        val destination = File(FileActions.downloadsDir(), "Cloud Drive")
         val entity = TransferEntity(
             id = id,
             name = if (mimeType.startsWith("application/vnd.google-apps.")) "$name.pdf" else name,

@@ -193,12 +193,12 @@ fun GlarrySplashScreen(onFinished: () -> Unit) {
             LiquidGlassBrandMark(size = 112.dp, cornerRadius = 32.dp)
             Spacer(Modifier.height(18.dp))
             Text(
-                text = "CLOUD",
+                text = "Cloud Drive",
                 color = Color.White,
-                fontSize = 36.sp,
+                fontSize = 34.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.SansSerif,
-                letterSpacing = 3.sp
+                letterSpacing = 1.sp
             )
             Spacer(Modifier.height(4.dp))
             Text(
@@ -265,7 +265,7 @@ fun GlarrySplashScreen(onFinished: () -> Unit) {
                         horizontalArrangement = Arrangement.Center
                     ) {
                         Text(
-                            text = "Open CLOUD",
+                            text = "Open Cloud Drive",
                             color = Color.White,
                             fontSize = 15.sp,
                             fontWeight = FontWeight.SemiBold

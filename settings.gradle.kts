@@ -19,5 +19,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "CLOUD"
+rootProject.name = "Cloud Drive"
 include(":app")

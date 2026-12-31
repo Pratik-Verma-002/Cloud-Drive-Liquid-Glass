@@ -332,7 +332,7 @@ fun SettingsScreen(
                         }
                         Spacer(Modifier.height(8.dp))
                         Text(
-                            text = "Local browsing and previews run on this device. When you choose an upload, CLOUD sends the selected file to the Google Drive account you chose. Google handles sign-in and Drive authorization; access tokens stay in memory and are not stored by CLOUD.",
+                            text = "Local browsing and previews run on this device. When you choose an upload, Cloud Drive sends the selected file to the Google Drive account you chose. Google handles sign-in and Drive authorization; access tokens stay in memory and are not stored by Cloud Drive.",
                             style = MaterialTheme.typography.bodySmall,
                             color = TextSecondary
                         )
@@ -357,7 +357,7 @@ fun SettingsScreen(
                         Spacer(Modifier.width(14.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                text = "CLOUD — Liquid Glass",
+                                text = "Cloud Drive — Liquid Glass",
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = TextPrimary

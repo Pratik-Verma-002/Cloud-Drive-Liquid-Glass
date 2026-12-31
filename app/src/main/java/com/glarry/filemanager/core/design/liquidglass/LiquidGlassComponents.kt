@@ -1027,7 +1027,7 @@ fun LiquidGlassBrandMark(
     ) {
         Image(
             painter = painterResource(id = R.drawable.app_logo_art),
-            contentDescription = "CLOUD logo",
+            contentDescription = "Cloud Drive logo",
             contentScale = ContentScale.Crop,
             modifier = Modifier.fillMaxSize()
         )

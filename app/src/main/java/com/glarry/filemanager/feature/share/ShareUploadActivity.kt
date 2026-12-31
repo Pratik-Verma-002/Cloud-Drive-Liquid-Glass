@@ -408,7 +408,7 @@ class ShareUploadActivity : ComponentActivity() {
                                 Text("No Drive account connected", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(4.dp))
                                 Text(
-                                    "Connect a Google account in CLOUD, then share your files again.",
+                                    "Connect a Google account in Cloud Drive, then share your files again.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = TextSecondary,
                                     textAlign = TextAlign.Center
@@ -422,7 +422,7 @@ class ShareUploadActivity : ComponentActivity() {
                                     colors = glarryPrimaryButtonColors(),
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
-                                    Text("Open CLOUD")
+                                    Text("Open Cloud Drive")
                                 }
                             }
                         }

@@ -37,7 +37,7 @@ internal class TrashOperationJournal(private val directory: File) {
         val temporary = File(directory, ".${record.id}.${UUID.randomUUID()}.tmp")
         try {
             FileOutputStream(temporary).use { output ->
-                properties.store(output, "CLOUD recoverable Trash operation")
+                properties.store(output, "Cloud Drive recoverable Trash operation")
                 output.fd.sync()
             }
             check(temporary.renameTo(target)) { "Could not publish recovery journal" }

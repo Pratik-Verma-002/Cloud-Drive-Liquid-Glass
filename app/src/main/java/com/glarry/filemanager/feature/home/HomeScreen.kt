@@ -98,7 +98,7 @@ fun HomeScreen(
 
     Column(modifier = Modifier.fillMaxSize()) {
         LiquidGlassTopBar(
-            title = "CLOUD",
+            title = "Cloud Drive",
             subtitle = "Liquid Glass File Studio",
             leading = { LiquidGlassBrandMark(size = 38.dp, cornerRadius = 11.dp) },
             actions = {

@@ -64,7 +64,7 @@ object DriveAuth {
     /** Turns any auth / network / API error into something a person can act on. */
     fun friendlyMessage(t: Throwable): String = when (t) {
         is ApiException -> when (t.statusCode) {
-            10 -> "Google sign-in isn't set up for this build yet. Add your OAuth client + SHA-1 (see SETUP_DRIVE.md)."
+            10 -> "Google sign-in isn't set up for this build yet. Add your OAuth client + SHA-1 (see README.md)."
             12501, 16, 12500 -> "Sign-in was cancelled."
             7 -> "No internet connection. Please try again."
             else -> "Google sign-in failed (code ${t.statusCode})."

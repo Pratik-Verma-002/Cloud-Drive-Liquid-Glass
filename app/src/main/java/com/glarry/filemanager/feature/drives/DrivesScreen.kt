@@ -294,7 +294,7 @@ fun DrivesScreen(
         Column(Modifier.fillMaxSize()) {
             LiquidGlassTopBar(
                 title = if (state.isSelectionMode) "${state.selectedIds.size} selected" else "Google Drive",
-                subtitle = if (state.isSelectionMode) "Selection mode" else (state.activeAccount?.email ?: "Your cloud, inside CLOUD"),
+                subtitle = if (state.isSelectionMode) "Selection mode" else (state.activeAccount?.email ?: "Your cloud, inside Cloud Drive"),
                 leading = if (state.isSelectionMode) {
                     {
                         LiquidGlassIconButton(
@@ -691,7 +691,7 @@ fun DrivesScreen(
             containerColor = dialogBg,
             shape = RoundedCornerShape(28.dp),
             title = { Text("Disconnect account?", fontWeight = FontWeight.Bold) },
-            text = { Text("${account.email} will be removed from CLOUD. Your files in Google Drive are not touched.", color = TextSecondary) },
+            text = { Text("${account.email} will be removed from Cloud Drive. Your files in Google Drive are not touched.", color = TextSecondary) },
             confirmButton = {
                 Button(
                     onClick = { viewModel.disconnect(account.email); signOutFor = null },
@@ -839,7 +839,7 @@ private fun SignInHero(isSigningIn: Boolean, onSignIn: () -> Unit) {
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    "Browse every folder, preview all your photos and videos, download or clean up files — inside CLOUD.",
+                    "Browse every folder, preview all your photos and videos, download or clean up files — inside Cloud Drive.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = TextSecondary,
                     textAlign = TextAlign.Center
@@ -875,7 +875,7 @@ private fun SignInHero(isSigningIn: Boolean, onSignIn: () -> Unit) {
                 }
                 Spacer(Modifier.height(14.dp))
                 Text(
-                    "Google asks for your OK once. CLOUD never sees or stores your password.",
+                    "Google asks for your OK once. Cloud Drive never sees or stores your password.",
                     style = MaterialTheme.typography.labelSmall,
                     color = TextTertiary,
                     textAlign = TextAlign.Center

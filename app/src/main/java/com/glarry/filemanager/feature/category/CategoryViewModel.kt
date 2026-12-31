@@ -201,7 +201,7 @@ class CategoryViewModel(application: Application) : AndroidViewModel(application
                         tempCopy = tmp
                         tmp
                     }
-                val baseParent = if (tempCopy == null) src.parentFile else File(FileActions.downloadsDir(), "CLOUD")
+                val baseParent = if (tempCopy == null) src.parentFile else File(FileActions.downloadsDir(), "Cloud Drive")
                 val folderName = item.name.substringBeforeLast('.').ifBlank { "Extracted" }
                 var dest = File(baseParent, folderName)
                 var suffix = 1

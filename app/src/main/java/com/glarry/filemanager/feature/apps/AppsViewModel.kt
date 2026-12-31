@@ -80,7 +80,7 @@ class AppsViewModel(application: Application) : AndroidViewModel(application) {
         val path = entry.apkPath ?: return
         viewModelScope.launch {
             val f = withContext(Dispatchers.IO) { FileActions.backupApk(getApplication(), entry.label, entry.versionName, path) }
-            _uiState.update { it.copy(message = if (f != null) "Saved to Downloads/CLOUD/APKs" else "Backup failed") }
+            _uiState.update { it.copy(message = if (f != null) "Saved to Downloads/Cloud Drive/APKs" else "Backup failed") }
         }
     }
 

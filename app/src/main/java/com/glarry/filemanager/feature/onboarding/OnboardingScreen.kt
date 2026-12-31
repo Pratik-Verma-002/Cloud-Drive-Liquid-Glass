@@ -62,7 +62,7 @@ fun OnboardingScreen(
         LiquidGlassBrandMark(size = 96.dp, cornerRadius = 28.dp)
         Spacer(Modifier.height(22.dp))
         Text(
-            "Welcome to CLOUD",
+            "Welcome to Cloud Drive",
             style = MaterialTheme.typography.headlineLarge,
             fontWeight = FontWeight.Bold,
             color = TextPrimary,

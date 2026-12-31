@@ -265,7 +265,7 @@ class TransferWorker(
 
     private fun genericNotification(): Notification =
         baseNotification()
-            .setContentTitle("CLOUD transfer")
+            .setContentTitle("Cloud Drive transfer")
             .setContentText("Preparing…")
             .setProgress(0, 0, true)
             .build()

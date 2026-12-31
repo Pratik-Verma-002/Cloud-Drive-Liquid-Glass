@@ -150,7 +150,7 @@ object FileActions {
             return
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-            toast(context, "Allow CLOUD to install apps, then tap Install again")
+            toast(context, "Allow Cloud Drive to install apps, then tap Install again")
             launch(
                 context,
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
@@ -172,7 +172,7 @@ object FileActions {
 
     fun installApkUri(context: Context, uri: Uri) {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
-            toast(context, "Allow CLOUD to install apps, then tap Install again")
+            toast(context, "Allow Cloud Drive to install apps, then tap Install again")
             launch(
                 context,
                 Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:${context.packageName}"))
@@ -203,12 +203,12 @@ object FileActions {
         )
     }
 
-    /** Copies an installed app's base APK into Downloads/CLOUD/APKs. */
+    /** Copies an installed app's base APK into Downloads/Cloud Drive/APKs. */
     fun backupApk(context: Context, label: String, version: String, apkPath: String): File? {
         return try {
             val dir = File(
                 Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS),
-                "CLOUD/APKs"
+                "Cloud Drive/APKs"
             ).apply { mkdirs() }
             val safe = label.replace(Regex("[^A-Za-z0-9._ -]"), "_")
             val target = File(dir, "$safe-$version.apk")
