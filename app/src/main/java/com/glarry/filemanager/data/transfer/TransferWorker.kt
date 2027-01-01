@@ -236,6 +236,9 @@ class TransferWorker(
 
     private suspend fun refreshQuota(app: GlarryApp, entity: TransferEntity) {
         val email = entity.accountId ?: return
+        if (entity.direction == TransferDirection.UPLOAD.name) {
+            runCatching { app.container.driveSyncManager.enqueue(email, full = false) }
+        }
         if (entity.direction == TransferDirection.UPLOAD.name ||
             entity.direction == TransferDirection.DOWNLOAD.name
         ) {

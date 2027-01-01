@@ -42,6 +42,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.DesktopWindows
@@ -133,7 +134,8 @@ private enum class ReaderFont(val label: String, val family: FontFamily) {
 fun CodeViewerScreen(
     pathOrUri: String,
     displayName: String? = null,
-    onClose: () -> Unit
+    onClose: () -> Unit,
+    onSaveToDrive: (() -> Unit)? = null
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -450,6 +452,16 @@ fun CodeViewerScreen(
                                                     else FileActions.openUri(context, Uri.parse(pathOrUri), if (isHtml) "text/html" else "text/plain", title)
                                                 }
                                             )
+                                            if (onSaveToDrive != null) {
+                                                DropdownMenuItem(
+                                                    text = { Text("Save to Google Drive") },
+                                                    leadingIcon = { Icon(Icons.Rounded.CloudUpload, null) },
+                                                    onClick = {
+                                                        menuOpen = false
+                                                        onSaveToDrive()
+                                                    }
+                                                )
+                                            }
                                             DropdownMenuItem(
                                                 text = { Text("Share file") },
                                                 leadingIcon = { Icon(Icons.Rounded.Share, null) },

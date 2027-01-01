@@ -32,6 +32,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -99,7 +100,8 @@ fun GalleryScreen(
     viewModel: GalleryViewModel,
     request: GalleryRequest,
     onOpenMedia: (items: List<StorageItem>, index: Int) -> Unit,
-    onOpenDrives: () -> Unit
+    onOpenDrives: () -> Unit,
+    onSaveToDrive: (List<StorageItem>) -> Unit = {}
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
@@ -166,14 +168,27 @@ fun GalleryScreen(
                             icon = Icons.Rounded.SelectAll,
                             contentDescription = "Select all",
                             onClick = { viewModel.selectAll() },
-                            size = 38.dp
+                            size = 36.dp
                         )
                         if (state.selectedTab != TAB_DRIVE) {
+                            LiquidGlassIconButton(
+                                icon = Icons.Rounded.CloudUpload,
+                                contentDescription = "Save to Drive",
+                                accented = true,
+                                onClick = {
+                                    val chosen = viewModel.selectedItems()
+                                    if (chosen.isNotEmpty()) {
+                                        onSaveToDrive(chosen)
+                                        viewModel.clearSelection()
+                                    }
+                                },
+                                size = 36.dp
+                            )
                             LiquidGlassIconButton(
                                 icon = Icons.Rounded.Share,
                                 contentDescription = "Share",
                                 onClick = { FileActions.shareItems(context, viewModel.selectedItems()) },
-                                size = 38.dp
+                                size = 36.dp
                             )
                         }
                         LiquidGlassIconButton(
@@ -181,7 +196,7 @@ fun GalleryScreen(
                             contentDescription = "Delete",
                             tint = DangerRed,
                             onClick = { confirmDelete = true },
-                            size = 38.dp
+                            size = 36.dp
                         )
                     }
                 },

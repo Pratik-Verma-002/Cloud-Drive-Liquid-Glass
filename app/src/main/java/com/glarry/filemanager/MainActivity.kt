@@ -97,6 +97,8 @@ import com.glarry.filemanager.feature.category.CategoryScreen
 import com.glarry.filemanager.feature.category.CategoryViewModel
 import com.glarry.filemanager.feature.drives.DrivesScreen
 import com.glarry.filemanager.feature.drives.DrivesViewModel
+import com.glarry.filemanager.feature.drives.SaveToDriveDialog
+import com.glarry.filemanager.feature.drives.UploadCandidate
 import com.glarry.filemanager.feature.files.FilesScreen
 import com.glarry.filemanager.feature.files.FilesViewModel
 import com.glarry.filemanager.feature.gallery.GalleryRequest
@@ -161,6 +163,7 @@ fun MainAppScreen() {
     var audioRequest by remember { mutableStateOf<AudioRequest?>(null) }
     var codeRequest by remember { mutableStateOf<CodeRequest?>(null) }
     var apkRequest by remember { mutableStateOf<ApkRequest?>(null) }
+    var uploadRequest by remember { mutableStateOf<List<UploadCandidate>?>(null) }
 
     val mediaTrashLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartIntentSenderForResult()
@@ -439,7 +442,11 @@ fun MainAppScreen() {
                                 viewModel = galleryVm,
                                 request = galleryRequest,
                                 onOpenMedia = { items, i -> openMedia(items, i) },
-                                onOpenDrives = { currentRoute = NavRoute.Drives.route }
+                                onOpenDrives = { currentRoute = NavRoute.Drives.route },
+                                onSaveToDrive = { list ->
+                                    val candidates = list.mapNotNull { UploadCandidate.fromStorageItem(it) }
+                                    if (candidates.isNotEmpty()) uploadRequest = candidates
+                                }
                             )
 
                             NavRoute.Files.route -> FilesScreen(
@@ -449,6 +456,10 @@ fun MainAppScreen() {
                                 onOpenAudio = { tracks, initial -> audioRequest = AudioRequest(tracks, initial) },
                                 onOpenCode = { path, name -> codeRequest = CodeRequest(path, name) },
                                 onOpenApk = { path, name -> apkRequest = ApkRequest(path, name) },
+                                onSaveToDrive = { list ->
+                                    val candidates = list.mapNotNull { UploadCandidate.fromStorageItem(it) }
+                                    if (candidates.isNotEmpty()) uploadRequest = candidates
+                                },
                                 onOpenTransfers = { utilityOverlay = OVERLAY_TRANSFERS },
                                 onOpenTrash = { utilityOverlay = OVERLAY_TRASH }
                             )
@@ -511,7 +522,11 @@ fun MainAppScreen() {
                                         onBack = { overlay = null },
                                         onOpenMedia = { items, i -> openMedia(items, i) },
                                         onOpenCode = { path, name -> codeRequest = CodeRequest(path, name) },
-                                        onOpenApk = { path, name -> apkRequest = ApkRequest(path, name) }
+                                        onOpenApk = { path, name -> apkRequest = ApkRequest(path, name) },
+                                        onSaveToDrive = { list ->
+                                            val candidates = list.mapNotNull { UploadCandidate.fromStorageItem(it) }
+                                            if (candidates.isNotEmpty()) uploadRequest = candidates
+                                        }
                                     )
                                 }
                             }
@@ -570,6 +585,9 @@ fun MainAppScreen() {
             onDeleted = { entry ->
                 galleryVm.removeItems(setOf(entry.id))
                 homeVm.loadData()
+            },
+            onSaveToDrive = { entry ->
+                UploadCandidate.fromMediaEntry(context, entry)?.let { uploadRequest = listOf(it) }
             }
         )
     }
@@ -586,7 +604,12 @@ fun MainAppScreen() {
         CodeViewerScreen(
             pathOrUri = req.pathOrUri,
             displayName = req.name,
-            onClose = { codeRequest = null }
+            onClose = { codeRequest = null },
+            onSaveToDrive = {
+                UploadCandidate.fromPathOrUri(context, req.pathOrUri, req.name)?.let {
+                    uploadRequest = listOf(it)
+                }
+            }
         )
     }
 
@@ -595,6 +618,18 @@ fun MainAppScreen() {
             pathOrUri = req.pathOrUri,
             displayName = req.name,
             onDismiss = { apkRequest = null }
+        )
+    }
+
+    uploadRequest?.let { candidates ->
+        SaveToDriveDialog(
+            items = candidates,
+            onDismiss = { uploadRequest = null },
+            onConnectDrive = {
+                overlay = null
+                utilityOverlay = null
+                currentRoute = NavRoute.Drives.route
+            }
         )
     }
 }

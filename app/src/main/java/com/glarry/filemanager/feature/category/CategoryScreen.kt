@@ -38,7 +38,8 @@ fun CategoryScreen(
     onBack: () -> Unit,
     onOpenMedia: (List<StorageItem>, Int) -> Unit = { _, _ -> },
     onOpenCode: (String, String) -> Unit = { _, _ -> },
-    onOpenApk: (String, String) -> Unit = { _, _ -> }
+    onOpenApk: (String, String) -> Unit = { _, _ -> },
+    onSaveToDrive: (List<StorageItem>) -> Unit = {}
 ) {
     val context = LocalContext.current
     val state by viewModel.uiState.collectAsState()
@@ -82,9 +83,22 @@ fun CategoryScreen(
                 } else null,
                 actions = {
                     if (state.isSelectionMode) {
-                        LiquidGlassIconButton(Icons.Rounded.SelectAll, "Select all", { viewModel.selectAll() }, size = 36.dp)
-                        LiquidGlassIconButton(Icons.Rounded.Share, "Share", { FileActions.shareItems(context, viewModel.selectedItems()) }, size = 36.dp)
-                        LiquidGlassIconButton(Icons.Rounded.Delete, "Delete", { confirmDelete = state.visible.filter { it.id in state.selectedIds } }, size = 36.dp, tint = DangerRed)
+                        LiquidGlassIconButton(Icons.Rounded.SelectAll, "Select all", { viewModel.selectAll() }, size = 34.dp)
+                        LiquidGlassIconButton(
+                            icon = Icons.Rounded.CloudUpload,
+                            contentDescription = "Save to Drive",
+                            accented = true,
+                            onClick = {
+                                val chosen = state.visible.filter { it.id in state.selectedIds && !it.isDirectory }
+                                if (chosen.isNotEmpty()) {
+                                    onSaveToDrive(chosen)
+                                    viewModel.clearSelection()
+                                }
+                            },
+                            size = 34.dp
+                        )
+                        LiquidGlassIconButton(Icons.Rounded.Share, "Share", { FileActions.shareItems(context, viewModel.selectedItems()) }, size = 34.dp)
+                        LiquidGlassIconButton(Icons.Rounded.Delete, "Delete", { confirmDelete = state.visible.filter { it.id in state.selectedIds } }, size = 34.dp, tint = DangerRed)
                     } else {
                         LiquidGlassIconButton(
                             if (searchOpen) Icons.Rounded.Close else Icons.Rounded.Search,
@@ -214,6 +228,9 @@ fun CategoryScreen(
                         else -> FileActions.openItem(context, item)
                     }
                 })
+                if (!item.isDirectory) {
+                    add(SheetAction("Save to Google Drive", Icons.Rounded.CloudUpload) { onSaveToDrive(listOf(item)) })
+                }
                 add(SheetAction("Share", Icons.Rounded.Share) { FileActions.shareItems(context, listOf(item)) })
                 add(SheetAction("Details", Icons.Rounded.Info) { detailsFor = item })
                 add(SheetAction("Delete", Icons.Rounded.Delete, destructive = true) { confirmDelete = listOf(item) })

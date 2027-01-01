@@ -45,6 +45,7 @@ import androidx.compose.material.icons.filled.Sort
 import androidx.compose.material.icons.filled.Unarchive
 import androidx.compose.material.icons.filled.ViewList
 import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Search
@@ -115,6 +116,7 @@ fun FilesScreen(
     onOpenAudio: (List<StorageItem>, StorageItem) -> Unit = { _, _ -> },
     onOpenCode: (String, String) -> Unit = { _, _ -> },
     onOpenApk: (String, String) -> Unit = { _, _ -> },
+    onSaveToDrive: (List<StorageItem>) -> Unit = {},
     onOpenTransfers: () -> Unit = {},
     onOpenTrash: () -> Unit = {}
 ) {
@@ -275,11 +277,37 @@ fun FilesScreen(
                 },
                 actions = {
                     if (state.isSelectionMode) {
+                        LiquidGlassIconButton(
+                            icon = Icons.Rounded.CloudUpload,
+                            contentDescription = "Save to Drive",
+                            accented = true,
+                            onClick = {
+                                val chosen = viewModel.selectedItems().filter { !it.isDirectory }
+                                if (chosen.isNotEmpty()) {
+                                    onSaveToDrive(chosen)
+                                    viewModel.clearSelection()
+                                }
+                            },
+                            size = 34.dp
+                        )
                         LiquidGlassIconButton(Icons.Default.SelectAll, "Select all", { viewModel.selectAll() }, size = 34.dp)
                         LiquidGlassIconButton(Icons.Default.Share, "Share", { FileActions.shareItems(context, viewModel.selectedItems()) }, size = 34.dp)
-                        LiquidGlassIconButton(Icons.Default.ContentCopy, "Copy", { viewModel.copySelected() }, size = 34.dp)
-                        LiquidGlassIconButton(Icons.Default.ContentCut, "Cut", { viewModel.cutSelected() }, size = 34.dp)
                         LiquidGlassIconButton(Icons.Default.Delete, "Delete", { showDeleteConfirmDialog = true }, size = 34.dp, tint = DangerRed)
+                        Box {
+                            LiquidGlassIconButton(Icons.Rounded.MoreVert, "More", { showMoreMenu = true }, size = 34.dp)
+                            DropdownMenu(expanded = showMoreMenu, onDismissRequest = { showMoreMenu = false }) {
+                                DropdownMenuItem(
+                                    text = { Text("Copy") },
+                                    leadingIcon = { Icon(Icons.Default.ContentCopy, null) },
+                                    onClick = { showMoreMenu = false; viewModel.copySelected() }
+                                )
+                                DropdownMenuItem(
+                                    text = { Text("Cut / Move") },
+                                    leadingIcon = { Icon(Icons.Default.ContentCut, null) },
+                                    onClick = { showMoreMenu = false; viewModel.cutSelected() }
+                                )
+                            }
+                        }
                     } else {
                         LiquidGlassIconButton(
                             icon = Icons.Rounded.Search,
@@ -532,6 +560,7 @@ fun FilesScreen(
             actions = buildList {
                 if (!item.isDirectory) {
                     add(SheetAction("Open", Icons.Default.OpenInNew) { openItem(item) })
+                    add(SheetAction("Save to Google Drive", Icons.Rounded.CloudUpload) { onSaveToDrive(listOf(item)) })
                     if (item.isCodeOrText) {
                         add(SheetAction("Open with external app", Icons.Default.OpenInNew) { onOpenFile(item.path) })
                     }

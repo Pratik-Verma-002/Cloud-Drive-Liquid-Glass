@@ -50,6 +50,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.AspectRatio
 import androidx.compose.material.icons.rounded.BrightnessMedium
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -176,7 +177,8 @@ fun MediaViewer(
     items: List<MediaEntry>,
     startIndex: Int,
     onClose: () -> Unit,
-    onDeleted: (MediaEntry) -> Unit = {}
+    onDeleted: (MediaEntry) -> Unit = {},
+    onSaveToDrive: ((MediaEntry) -> Unit)? = null
 ) {
     if (items.isEmpty()) {
         LaunchedEffect(Unit) { onClose() }
@@ -708,6 +710,16 @@ fun MediaViewer(
                                                 )
                                             }
                                         } else {
+                                            if (onSaveToDrive != null && current != null) {
+                                                item {
+                                                    PlayerControlPill(
+                                                        icon = Icons.Rounded.CloudUpload,
+                                                        label = "Drive",
+                                                        active = false,
+                                                        onClick = { onSaveToDrive(current) }
+                                                    )
+                                                }
+                                            }
                                             item {
                                                 PlayerControlPill(
                                                     icon = Icons.Rounded.Share,
@@ -733,6 +745,9 @@ fun MediaViewer(
                                 if (isDrive) {
                                     ViewerAction(Icons.Rounded.Download, "Download") { downloadCurrent() }
                                 } else {
+                                    if (onSaveToDrive != null && current != null) {
+                                        ViewerAction(Icons.Rounded.CloudUpload, "Drive") { onSaveToDrive(current) }
+                                    }
                                     ViewerAction(Icons.Rounded.Share, "Share") { shareCurrent() }
                                 }
                                 ViewerAction(Icons.Rounded.Info, "Details") { showDetails = true }
@@ -752,6 +767,9 @@ fun MediaViewer(
                 if (entry.isDrive) {
                     add(SheetAction("Download to phone", Icons.Rounded.Download) { downloadCurrent() })
                 } else {
+                    if (onSaveToDrive != null) {
+                        add(SheetAction("Save to Google Drive", Icons.Rounded.CloudUpload) { onSaveToDrive(entry) })
+                    }
                     add(SheetAction("Share", Icons.Rounded.Share) { shareCurrent() })
                     add(SheetAction("Open with…", Icons.AutoMirrored.Rounded.OpenInNew) { openExternalCurrent() })
                 }
